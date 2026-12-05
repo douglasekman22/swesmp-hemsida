@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<!--
+  index.html = sidans INNEHÅLL och STRUKTUR.
+  Allt som syns på sidan står här. Utseendet (färger, storlekar)
+  ligger i style.css och det som "gör saker" ligger i script.js.
+
+  Tips: ändra en text här, spara, och ladda om sidan i webbläsaren
+  så ser du direkt vad som hände.
+-->
+<html lang="sv">
+<head>
+  <!-- <head> syns inte på sidan. Här står info TILL webbläsaren. -->
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SweSMP – svensk Minecraft-server</title>
+  <meta name="description" content="SweSMP är en svensk survival-server i Minecraft. Anslut med swesmp.net!">
+
+  <!-- Typsnitt från Google Fonts: ett pixligt för rubriker, ett lättläst för text -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+
+  <!-- Här kopplas utseendet in -->
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+  <!-- ===== TOPPEN AV SIDAN ===== -->
+  <header class="hero">
+    <!-- Serverns egen ikon hämtas av script.js och läggs in här -->
+    <img id="server-ikon" class="server-ikon" src="" alt="" hidden>
+
+    <h1>SweSMP</h1>
+    <p class="slogan">En svensk survival-server. Bygg, utforska och överlev tillsammans.</p>
+
+    <!-- Knappen som kopierar adressen. data-ip används av script.js -->
+    <button class="ip-knapp" id="ip-knapp" data-ip="swesmp.net">
+      <span class="ip-text">swesmp.net</span>
+      <span class="ip-hint" id="ip-hint">Klicka för att kopiera</span>
+    </button>
+  </header>
+
+  <main>
+
+    <!-- ===== SERVERSTATUS (fylls i av script.js) ===== -->
+    <section class="kort" id="status">
+      <h2>Serverstatus</h2>
+
+      <div class="status-rad">
+        <span class="lampa" id="lampa"></span>
+        <span id="status-text">Kollar servern…</span>
+      </div>
+
+      <div class="siffror">
+        <div>
+          <span class="siffra" id="spelare-antal">–</span>
+          <span class="etikett">spelare online</span>
+        </div>
+        <div>
+          <span class="siffra" id="version">–</span>
+          <span class="etikett">version</span>
+        </div>
+      </div>
+
+      <!-- Här läggs en lista med spelarna som är online -->
+      <ul class="spelarlista" id="spelarlista"></ul>
+    </section>
+
+    <!-- ===== SÅ ANSLUTER DU ===== -->
+    <section class="kort">
+      <h2>Så ansluter du</h2>
+      <ol>
+        <li>Starta Minecraft <strong>Java Edition</strong>.</li>
+        <li>Välj <em>Multiplayer</em> → <em>Add Server</em>.</li>
+        <li>Skriv <code>swesmp.net</code> som serveradress.</li>
+        <li>Klicka <em>Done</em> och anslut!</li>
+      </ol>
+      <p class="liten">Funkar det inte? Prova <code>mc.swesmp.net:25811</code>.</p>
+    </section>
+
+    <!-- ===== REGLER =====
+         Ändra, ta bort eller lägg till regler.
+         Varje regel är en egen <li> (list item). -->
+    <section class="kort">
+      <h2>Regler</h2>
+      <ol>
+        <li>Var schysst mot alla.</li>
+        <li>Ingen griefing – förstör inte andras bygg.</li>
+        <li>Inga fusk-klienter eller x-ray.</li>
+        <li>Fråga innan du bygger nära någon annan.</li>
+      </ol>
+    </section>
+
+    <!-- ===== DISCORD =====
+         Har servern en Discord? Ta bort kommentar-tecknen runt
+         sektionen nedan och byt ut länken mot er inbjudningslänk.
+
+    <section class="kort">
+      <h2>Häng med på Discord</h2>
+      <p>Prata med andra spelare, få nyheter och hjälp.</p>
+      <a class="knapp" href="https://discord.gg/DIN-LÄNK">Gå med i Discord</a>
+    </section>
+    -->
+
+  </main>
+
+  <footer>
+    <p>Byggd av Douglas · <span id="ar"></span></p>
+  </footer>
+
+  <!-- JavaScript laddas sist, när resten av sidan finns på plats -->
+  <script src="script.js"></script>
+</body>
+</html>

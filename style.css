@@ -1,0 +1,227 @@
+/*
+  style.css = sidans UTSEENDE.
+  Varje "regel" börjar med en väljare (vilka saker som ska ändras)
+  och sedan egenskaper inom { } (hur de ska se ut).
+
+  Tips: högerklicka på sidan i webbläsaren → "Inspektera" så kan du
+  testa ändringar live innan du skriver in dem här.
+*/
+
+/* ---------- FÄRGER ----------
+   Färgerna samlas på ett ställe som "variabler".
+   Byt en färg här så ändras den överallt på sidan. */
+:root {
+  --bakgrund: #12161f;
+  --kort: #1c2230;
+  --kant: #2c3446;
+  --text: #e8ecf3;
+  --text-svag: #9aa4b8;
+  --gron: #5cd65c;     /* Minecraft-gräsgrön */
+  --rod: #ff5c5c;
+  --guld: #ffcc4d;
+}
+
+/* ---------- GRUNDER ---------- */
+* {
+  box-sizing: border-box;  /* gör storlekar lättare att räkna med */
+}
+
+body {
+  margin: 0;
+  background: var(--bakgrund);
+  color: var(--text);
+  font-family: "Inter", system-ui, sans-serif;
+  line-height: 1.6;
+}
+
+h1, h2 {
+  font-family: "Press Start 2P", monospace;  /* pixliga rubriker */
+  font-weight: normal;
+}
+
+code {
+  background: var(--bakgrund);
+  border: 1px solid var(--kant);
+  border-radius: 4px;
+  padding: 0.1em 0.4em;
+  color: var(--guld);
+}
+
+/* ---------- TOPPEN ---------- */
+.hero {
+  text-align: center;
+  padding: 4rem 1rem 3rem;
+  /* En gradient: grönt ljus som tonar ut mot bakgrunden */
+  background: radial-gradient(ellipse at top, #1f3d26 0%, var(--bakgrund) 70%);
+}
+
+.server-ikon {
+  width: 96px;
+  height: 96px;
+  image-rendering: pixelated;  /* håller pixlarna skarpa när bilden förstoras */
+  border-radius: 8px;
+}
+
+.hero h1 {
+  font-size: clamp(2rem, 8vw, 3.5rem);  /* krymper på små skärmar */
+  margin: 1rem 0 0.5rem;
+  color: var(--gron);
+  text-shadow: 4px 4px 0 #0a0d12;
+}
+
+.slogan {
+  color: var(--text-svag);
+  font-size: 1.1rem;
+  margin: 0 0 2rem;
+}
+
+/* ---------- KOPIERA-KNAPPEN ---------- */
+.ip-knapp {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  background: var(--gron);
+  color: #0a0d12;
+  border: none;
+  border-bottom: 5px solid #3a9e3a;  /* ger en "3D-knapp"-känsla */
+  border-radius: 8px;
+  padding: 1rem 2rem;
+  cursor: pointer;
+  font-family: inherit;
+  transition: transform 0.1s;
+}
+
+.ip-knapp:hover {
+  transform: translateY(-2px);
+}
+
+.ip-knapp:active {
+  transform: translateY(2px);
+  border-bottom-width: 2px;
+}
+
+.ip-text {
+  font-family: "Press Start 2P", monospace;
+  font-size: 1.1rem;
+}
+
+.ip-hint {
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+/* ---------- INNEHÅLLET ---------- */
+main {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 0 1rem 3rem;
+  display: grid;
+  gap: 1.5rem;
+}
+
+.kort {
+  background: var(--kort);
+  border: 1px solid var(--kant);
+  border-radius: 12px;
+  padding: 1.5rem 2rem;
+}
+
+.kort h2 {
+  font-size: 1rem;
+  color: var(--guld);
+  margin-top: 0.5rem;
+}
+
+.liten {
+  color: var(--text-svag);
+  font-size: 0.9rem;
+}
+
+.knapp {
+  display: inline-block;
+  background: #5865f2;  /* Discords blå */
+  color: white;
+  text-decoration: none;
+  font-weight: 600;
+  padding: 0.6rem 1.2rem;
+  border-radius: 8px;
+}
+
+/* ---------- SERVERSTATUS ---------- */
+.status-rad {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-weight: 600;
+}
+
+/* Den lilla lampan. script.js lägger till klassen "online" eller "offline" */
+.lampa {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--text-svag);
+}
+
+.lampa.online {
+  background: var(--gron);
+  box-shadow: 0 0 10px var(--gron);
+}
+
+.lampa.offline {
+  background: var(--rod);
+}
+
+.siffror {
+  display: flex;
+  gap: 2.5rem;
+  margin: 1.25rem 0;
+}
+
+.siffra {
+  display: block;
+  font-size: 1.8rem;
+  font-weight: 800;
+}
+
+.etikett {
+  color: var(--text-svag);
+  font-size: 0.85rem;
+}
+
+.spelarlista {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.spelarlista li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: var(--bakgrund);
+  border: 1px solid var(--kant);
+  border-radius: 6px;
+  padding: 0.3rem 0.6rem 0.3rem 0.3rem;
+  font-size: 0.9rem;
+}
+
+.spelarlista img {
+  width: 24px;
+  height: 24px;
+  image-rendering: pixelated;
+  border-radius: 3px;
+}
+
+/* ---------- LÄNGST NER ---------- */
+footer {
+  text-align: center;
+  color: var(--text-svag);
+  font-size: 0.85rem;
+  padding: 2rem 1rem;
+  border-top: 1px solid var(--kant);
+}
