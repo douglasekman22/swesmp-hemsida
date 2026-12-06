@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stavningsmästaren</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Rubik:wght@400;600;800&display=swap">
+<style>
+/* VOICE: skolbänk men kul, uppmuntrande
+   IDEA: ett linjerat skrivhäfte där läraren rättar med röd penna
+   PICTURE: ordet blixtrar fram på häftets rad i blått bläck och försvinner, sedan skriver du
+   COLOUR and TYPE: gulvitt papper, blått bläck, röd rättpenna, grön bock; Kalam + Rubik
+   LAYOUT: ett häfte i mitten, hjärtan och poäng överst */
+:root{--desk:#2f5d8a;--paper:#fffdf3;--line:#bcd3ee;--ink:#1b3a8c;--red:#d62828;--ok:#2a9d4b;--txt:#1d2433}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;min-height:100%;background:var(--desk);color:var(--txt);font:17px/1.5 Rubik,system-ui,sans-serif}
+.wrap{max-width:620px;margin:auto;padding:64px 16px 32px}
+.book{background:var(--paper);border-radius:6px 16px 16px 6px;padding:26px 22px 26px 56px;position:relative;box-shadow:0 14px 0 #0003,inset 10px 0 0 #f3e6c4;
+ background-image:linear-gradient(90deg,transparent 42px,#f1a7a7 42px,#f1a7a7 44px,transparent 44px),repeating-linear-gradient(transparent 0 35px,var(--line) 35px 36px)}
+h1{font:700 clamp(36px,8vw,50px)/1.05 Kalam,cursive;color:var(--ink);margin:0 0 4px}
+.lead{margin:0 0 18px}
+.lv{display:grid;gap:10px}
+.btn{font:800 17px Rubik,sans-serif;min-height:50px;padding:0 20px;border:0;border-radius:12px;background:var(--ink);color:#fff;cursor:pointer;box-shadow:0 4px 0 #0f2357}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #0f2357}
+.btn.g{background:#e8eefb;color:var(--ink);box-shadow:0 4px 0 #b7c6e6}
+.btn:focus-visible,input:focus-visible{outline:3px solid #f4b400;outline-offset:2px}
+.lv .btn{display:flex;justify-content:space-between;align-items:center;text-align:left}
+.lv small{font-weight:400;opacity:.8}
+.top{display:flex;justify-content:space-between;align-items:center;font-weight:600}
+.hearts{color:var(--red);font-size:22px;letter-spacing:2px}
+.word{font:700 clamp(40px,11vw,64px)/1.1 Kalam,cursive;color:var(--ink);text-align:center;min-height:90px;display:grid;place-items:center;margin:14px 0 6px;word-break:break-word}
+.word.gone{color:transparent}
+.flash{height:6px;background:#e8eefb;border-radius:3px;overflow:hidden;margin-bottom:16px}
+.flash i{display:block;height:100%;background:var(--ink);width:0}
+form{display:flex;gap:8px}
+input{flex:1;font:700 26px Kalam,cursive;padding:0 14px;min-height:56px;border:0;border-bottom:3px solid var(--ink);background:transparent;color:var(--ink)}
+input:focus{outline:none;background:#fff8}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.tools .btn{min-height:44px;font-size:15px}
+.fb{font:700 26px Kalam,cursive;text-align:center;min-height:44px;margin-top:12px}
+.fb .bad{color:var(--red);text-decoration:line-through}
+.fb .ok{color:var(--ok)}
+.fb mark{background:#ffd6d6;color:var(--red);border-radius:4px;padding:0 2px}
+.big{font:700 54px/1 Kalam,cursive;color:var(--ink)}
+.sum{display:flex;gap:28px;justify-content:center;text-align:center;margin:12px 0 18px}
+.hide{display:none!important}
+.center{text-align:center}
+.miss{font-size:15px}
+/* --- realistiskt skrivbord: träskiva, papper med fiber, penna, klistermärken --- */
+html,body{background:#5a3418}
+body{background:
+ radial-gradient(ellipse at 30% 20%,#ffffff14,#0000 60%),
+ repeating-linear-gradient(92deg,#0000 0 3px,#00000012 3px 4px,#0000 4px 11px),
+ repeating-linear-gradient(88deg,#7a4a24 0 38px,#6b3f1d 38px 60px,#80502a 60px 95px,#5e3517 95px 130px);background-attachment:fixed}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 40%,#0000 50%,#0007)}
+.book{transform:rotate(-.6deg);box-shadow:0 1px 1px #0003,0 8px 18px #0005,0 30px 60px #0004,inset 10px 0 0 #f3e6c4;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .4 0 0 0 0 .3 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"),linear-gradient(90deg,transparent 42px,#f1a7a7 42px,#f1a7a7 44px,transparent 44px),repeating-linear-gradient(transparent 0 35px,var(--line) 35px 36px)}
+.book::before{content:"";position:absolute;left:14px;top:22px;bottom:22px;width:12px;background:radial-gradient(circle at 6px 6px,#5a3418 0 5px,#0000 6px) 0 0/12px 46px;opacity:.85}
+.pencil{position:fixed;right:-30px;bottom:12vh;width:240px;height:22px;transform:rotate(-28deg);pointer-events:none;z-index:1;filter:drop-shadow(0 10px 8px #0006);
+ background:linear-gradient(90deg,#f0c7a0 0 10%,#e9a7a7 10% 16%,#c0c4c9 16% 21%,#f6c445 21% 88%,#e8c8a0 88% 96%,#2a2a2a 96%);border-radius:4px 50% 50% 4px/4px 50% 50% 4px}
+.pencil::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(#ffffff55,#0000 40%,#0003)}
+.word.write{animation:ink .55s ease-out}
+@keyframes ink{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+.word{text-shadow:0 0 1px #1b3a8c55}
+.book.shake{animation:shake .4s}
+@keyframes shake{20%,60%{translate:-8px 0}40%,80%{translate:8px 0}}
+.sticker{position:absolute;right:18px;top:60px;width:74px;height:74px;pointer-events:none;opacity:0;filter:drop-shadow(0 3px 2px #0005)}
+.sticker.on{animation:stick .9s cubic-bezier(.2,1.5,.4,1) forwards}
+@keyframes stick{0%{opacity:0;transform:scale(2.2) rotate(-40deg)}35%{opacity:1;transform:scale(1) rotate(12deg)}80%{opacity:1}100%{opacity:0;transform:scale(1) rotate(12deg)}}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:5}
+@media(max-width:480px){.book{padding-left:50px}form{flex-direction:column}.pencil{display:none}}
+@media(prefers-reduced-motion:reduce){.word.write,.book.shake,.sticker.on{animation:none}}
+</style>
+</head>
+<body>
+<div class="pencil" aria-hidden="true"></div>
+<canvas id="fx" aria-hidden="true"></canvas>
+<div class="wrap"><div class="book" id="book">
+<svg class="sticker" id="sticker" viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="sg" cx=".35" cy=".3"><stop offset="0" stop-color="#fff6b0"/><stop offset=".5" stop-color="#ffc93c"/><stop offset="1" stop-color="#e09a00"/></radialGradient></defs><circle cx="50" cy="50" r="47" fill="#fff"/><path d="M50 8l11 28 30 2-23 19 8 29-26-16-26 16 8-29-23-19 30-2z" fill="url(#sg)" stroke="#c98500" stroke-width="2"/><path d="M30 30q20-14 40 0" stroke="#fff" stroke-width="4" fill="none" opacity=".6" stroke-linecap="round"/></svg>
+
+<section id="menu">
+<h1>Stavningsmästaren</h1>
+<p class="lead">Ordet syns en kort stund och försvinner. Skriv det rätt! Du har tre hjärtan.</p>
+<div class="lv" id="levels"></div>
+</section>
+
+<section id="game" class="hide">
+<div class="top"><span class="hearts" id="hearts" aria-label="Liv"></span><span id="score">0 poäng</span></div>
+<div class="word" id="word" aria-live="polite"></div>
+<div class="flash"><i id="flash"></i></div>
+<form id="f" autocomplete="off"><input id="a" aria-label="Skriv ordet" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Skriv ordet här"><button class="btn">Klar</button></form>
+<div class="tools"><button class="btn g" id="again" type="button">Visa igen (halva poängen)</button><button class="btn g hide" id="say" type="button">Lyssna</button></div>
+<div class="fb" id="fb" aria-live="polite"></div>
+</section>
+
+<section id="end" class="hide center">
+<h1>Slut på hjärtan!</h1>
+<div class="sum"><div><span class="big" id="tot">0</span><br>poäng</div><div><span class="big" id="cnt">0</span><br>rätt i rad bäst</div><div><span class="big" id="rec">0</span><br>rekord</div></div>
+<p class="miss" id="miss"></p>
+<button class="btn" id="replay">Spela igen</button> <button class="btn g" id="back">Byt nivå</button>
+</section>
+
+</div></div>
+<script>
+{
+const LV=[
+{id:'latt',name:'Lätt',info:'Korta vanliga ord · ordet syns i 3 s',ms:3000,mult:1,
+ w:'katt,hund,sol,skola,bil,fisk,glass,häst,boll,mamma,pappa,sommar,vinter,äpple,blomma,cykel,fönster,dörr,säng,stol,snö,regn,tåg,båt,kompis,mjölk,ost,vatten,himmel,stjärna,godis,leksak,pannkaka,glad,trött'},
+{id:'mellan',name:'Mellan',info:'Sj-, tj- och j-ljud · ordet syns i 2 s',ms:2000,mult:2,
+ w:'sjukhus,kjol,kyrka,choklad,gymnastik,djur,hjärta,ljus,skjorta,tjej,kök,garage,giraff,ingenjör,lärare,glasögon,dator,rymdskepp,hjälm,gärna,genast,människa,källare,tjugo,sju,ljuger,skön,stjärnfall,kängor,sked,schack,dusch,hjälte,journalist,jympa'},
+{id:'svar',name:'Svår',info:'Kluriga långa ord · ordet syns i 1,5 s',ms:1500,mult:3,
+ w:'restaurang,nödvändig,intressant,egentligen,konsekvens,rekommendera,tyvärr,entusiastisk,champinjon,schampo,dessert,personlig,accessoar,apparat,paraply,religion,ambulans,fåtölj,generös,kollektivtrafik,självständig,ansvarsfull,chaufför,toalett,fenomen,skeptisk,inspiration,dekoration,omedelbart,förmodligen,miljö,genomsnitt,sannolikhet,ingrediens,pyjamas'}
+];
+const $=id=>document.getElementById(id);
+const st={get(k){try{return+localStorage.getItem('stav-'+k)||0}catch(e){return 0}},set(k,v){try{localStorage.setItem('stav-'+k,v)}catch(e){}}};
+let lv,deck=[],cur='',score=0,lives=3,streak=0,bestStreak=0,shown=0,timer,anim,misses=[],busy=false;
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const fx=$('fx'),fc=fx.getContext('2d');let bits=[],fxRaf=0;
+function confetti(n){if(calm)return;fx.width=innerWidth;fx.height=innerHeight;const cols=['#ffc93c','#d62828','#1b3a8c','#2a9d4b','#ffffff'];
+ for(let i=0;i<n;i++)bits.push({x:innerWidth/2+(Math.random()-.5)*200,y:innerHeight*.3,vx:(Math.random()-.5)*13,vy:-5-Math.random()*9,r:Math.random()*6,vr:(Math.random()-.5)*.4,w:5+Math.random()*6,h:3+Math.random()*3,c:cols[i%5],life:1});
+ if(!fxRaf)fxRaf=requestAnimationFrame(fxLoop)}
+function fxLoop(){fc.clearRect(0,0,fx.width,fx.height);bits.forEach(b=>{b.vy+=.33;b.vx*=.99;b.x+=b.vx;b.y+=b.vy;b.r+=b.vr;b.life-=.007;
+ fc.save();fc.translate(b.x,b.y);fc.rotate(b.r);fc.scale(1,Math.cos(b.r*3));fc.globalAlpha=Math.max(0,b.life);fc.fillStyle=b.c;fc.fillRect(-b.w/2,-b.h/2,b.w,b.h);fc.restore()});
+ bits=bits.filter(b=>b.life>0&&b.y<fx.height+20);fxRaf=bits.length?requestAnimationFrame(fxLoop):0;if(!bits.length)fc.clearRect(0,0,fx.width,fx.height)}
+const replay=(el,cls)=>{el.classList.remove(cls);void el.getBoundingClientRect();el.classList.add(cls)};
+const canSay='speechSynthesis' in window&&typeof SpeechSynthesisUtterance!=='undefined';
+function menu(){$('menu').classList.remove('hide');$('game').classList.add('hide');$('end').classList.add('hide');
+ $('levels').innerHTML='';for(const l of LV){const b=document.createElement('button');b.className='btn';
+  const s1=document.createElement('span');s1.innerHTML='<b></b><br><small></small>';s1.querySelector('b').textContent=l.name;s1.querySelector('small').textContent=l.info;
+  const s2=document.createElement('small');const r=st.get(l.id);s2.textContent=r?'Rekord '+r:'';b.append(s1,s2);b.onclick=()=>start(l);$('levels').append(b)}}
+function start(l){lv=l;deck=l.w.split(',').sort(()=>Math.random()-.5);score=0;lives=3;streak=0;bestStreak=0;misses=[];
+ $('menu').classList.add('hide');$('end').classList.add('hide');$('game').classList.remove('hide');$('say').classList.toggle('hide',!canSay);next()}
+function hud(){$('hearts').textContent='♥'.repeat(lives)+'♡'.repeat(3-lives);$('score').textContent=score+' poäng'}
+function next(){if(!deck.length)deck=lv.w.split(',').sort(()=>Math.random()-.5);cur=deck.pop();shown=0;busy=false;
+ $('fb').innerHTML='';$('a').value='';$('a').disabled=false;hud();show();$('a').focus()}
+function show(){shown++;clearTimeout(timer);cancelAnimationFrame(anim);const w=$('word');w.textContent=cur;w.classList.remove('gone');replay(w,'write');
+ const t0=performance.now(),f=$('flash');const step=()=>{const p=Math.min(1,(performance.now()-t0)/lv.ms);f.style.width=(1-p)*100+'%';if(p<1)anim=requestAnimationFrame(step)};step();
+ timer=setTimeout(()=>w.classList.add('gone'),lv.ms);$('again').disabled=shown>1;$('a').focus()}
+function say(){if(!canSay)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(cur);u.lang='sv-SE';u.rate=.85;speechSynthesis.speak(u)}catch(e){$('say').classList.add('hide')}$('a').focus()}
+function diff(a,c){const out=document.createDocumentFragment();for(let i=0;i<c.length;i++){const ch=c[i];if(a[i]===ch)out.append(ch);else{const m=document.createElement('mark');m.textContent=ch;out.append(m)}}return out}
+function check(){if(busy)return;const v=$('a').value.trim().toLowerCase();if(!v)return;busy=true;clearTimeout(timer);cancelAnimationFrame(anim);
+ $('word').classList.add('gone');$('a').disabled=true;const fb=$('fb');fb.innerHTML='';
+ if(v===cur){streak++;bestStreak=Math.max(bestStreak,streak);let p=10*lv.mult+Math.min(streak-1,10)*lv.mult;if(shown>1)p=Math.ceil(p/2);score+=p;
+  const s=document.createElement('span');s.className='ok';s.textContent='✓ '+cur+'  +'+p+(streak>2?'  ('+streak+' i rad!)':'');fb.append(s);hud();replay($('sticker'),'on');if(streak%5===0)confetti(120);else if(streak>=3)confetti(30);setTimeout(next,1100)}
+ else{streak=0;lives--;misses.push(cur);const b=document.createElement('span');b.className='bad';b.textContent=v;fb.append(b,document.createElement('br'),diff(v,cur));hud();replay($('book'),'shake');
+  setTimeout(lives>0?next:end,2300)}}
+function end(){$('game').classList.add('hide');$('end').classList.remove('hide');if(score>st.get(lv.id))confetti(200);const r=Math.max(st.get(lv.id),score);st.set(lv.id,r);
+ $('tot').textContent=score;$('cnt').textContent=bestStreak;$('rec').textContent=r;$('miss').textContent='Öva på: '+misses.join(', ');$('replay').focus()}
+$('f').onsubmit=e=>{e.preventDefault();check()};
+$('again').onclick=()=>{if(shown<2&&!busy)show()};$('say').onclick=say;
+$('replay').onclick=()=>start(lv);$('back').onclick=menu;
+menu();
+}
+</script>
+</body>
+</html>

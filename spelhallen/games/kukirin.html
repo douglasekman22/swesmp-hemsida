@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Kukirin Stegring</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden;background:#0f172a;font-family:system-ui,Segoe UI,sans-serif;color:#fff;user-select:none;-webkit-user-select:none;touch-action:none}
+  canvas{display:block;width:100%;height:100%}
+  #hud{position:fixed;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
+  .box{background:rgba(15,23,42,.75);border-radius:12px;padding:10px 14px;pointer-events:auto}
+  .big{font-size:32px;font-weight:800;font-variant-numeric:tabular-nums}
+  .small{font-size:13px;opacity:.8}
+  #bar{height:8px;background:#334155;border-radius:4px;margin-top:6px;width:220px;overflow:hidden}
+  #barIn{height:100%;background:#facc15;width:0}
+  button{font:inherit;border:0;border-radius:10px;padding:10px 16px;font-weight:700;cursor:pointer;background:#facc15;color:#111}
+  #brake{position:fixed;left:16px;bottom:16px;width:96px;height:96px;border-radius:50%;background:rgba(239,68,68,.85);color:#fff;font-size:15px}
+  #garage{position:fixed;inset:0;background:rgba(2,6,23,.92);display:none;flex-direction:column;align-items:center;overflow:auto;padding:30px 16px}
+  #garage h2{margin-bottom:6px}
+  #list{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;width:100%;max-width:980px;margin:18px 0}
+  .card{background:#1e293b;border-radius:14px;padding:12px;border:3px solid transparent;cursor:pointer}
+  .card.sel{border-color:#facc15}
+  .card.locked{opacity:.45;cursor:default}
+  .card canvas{width:100%;height:110px;background:#0b1222;border-radius:8px;margin-bottom:8px}
+  .stat{display:flex;align-items:center;gap:6px;font-size:12px;margin-top:3px}
+  .stat span{width:70px;opacity:.8}
+  .stat i{flex:1;height:6px;background:#334155;border-radius:3px;overflow:hidden;display:block}
+  .stat i b{display:block;height:100%;background:#4ade80}
+  #toast{position:fixed;top:40%;left:50%;transform:translate(-50%,-50%) scale(.8);background:#facc15;color:#111;padding:18px 26px;border-radius:16px;font-size:22px;font-weight:800;text-align:center;opacity:0;transition:.3s;pointer-events:none}
+  #toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+  /* trickknapparna ligger i en rad under balansmätaren (left/width sätts i skriptet så de följer mätaren) */
+  #tricks{position:fixed;bottom:12px;display:flex;flex-direction:row;gap:6px}
+  #tricks button{flex:1;min-width:0;min-height:44px;padding:6px 8px;font-size:14px;line-height:1.15;background:rgba(250,204,21,.92);display:flex;justify-content:center;gap:6px;align-items:center;text-align:center;box-shadow:0 4px 0 #a16207}
+  #tricks button kbd{font:inherit;font-size:12px;background:#0002;border-radius:6px;padding:1px 6px}
+  #tricks button:disabled{opacity:.45;box-shadow:none}
+  #tricks button.go{background:#4ade80;box-shadow:0 4px 0 #15803d}
+  @media (max-width:520px){#tricks button{font-size:12px;padding:4px 6px}#tricks kbd{display:none}#help{display:none}}
+  #help{position:fixed;bottom:124px;left:16px;font-size:14px;opacity:.85;text-align:center;pointer-events:none;background:rgba(15,23,42,.6);padding:6px 12px;border-radius:8px}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="hud">
+  <div class="box">
+    <div class="small">Stegring nu</div>
+    <div class="big" id="cur">0.0 m</div>
+    <div class="small" id="best">Rekord: 0.0 m</div>
+    <div id="bar"><div id="barIn"></div></div>
+    <div class="small" id="next" style="margin-top:4px"></div>
+  </div>
+  <div class="box" style="text-align:right">
+    <div class="small" id="scName"></div>
+    <div class="small" id="speed">0 km/h</div>
+    <button id="garBtn" style="margin-top:8px">🛴 Garage</button>
+  </div>
+</div>
+
+<button id="brake">BROMS</button>
+<div id="tricks">
+  <button data-t="legover" disabled>Ben runt styret <kbd>E</kbd></button>
+  <button data-t="nohand" disabled>Släpp styret <kbd>R</kbd></button>
+  <button data-t="legout" disabled>Ben ut <kbd>Q</kbd></button>
+</div>
+<div id="help">Håll <b>W</b> (eller mus/finger) = stegra · <b>S</b> = bromsa<br>Tricks under stegring: <b>E</b> <b>R</b> <b>Q</b></div>
+<div id="toast"></div>
+
+<div id="garage">
+  <h2>🛴 Garaget</h2>
+  <div class="small">Slå rekord i stegring för att låsa upp nya kukirins!</div>
+  <div id="list"></div>
+  <button id="close">Kör!</button>
+</div>
+
+<script>
+// ---------- Kukirins ----------
+// P = motorkraft (lyft), G = hur hårt den vill falla, bp = balanspunkt (radianer),
+// noise = hur skakig den är, vmax = toppfart (m/s), damp = dämpning
+// Utseende: frame = ram/däck-färg, stem = styrstång, acc = accentfärg (dekaler/rutmönster),
+// R = hjulradie, seat/basket = sadel/korg, hub = färg på fälgen, dual = två motorer
+const SC = [
+  {name:'Kukirin G2',       need:0,    frame:'#6b7280', stem:'#1f2937', acc:'#f97316', R:15, hub:'#f97316', P:3.0, G:3.4, bp:0.85, noise:2.2, vmax:12, damp:0.8, desc:'800 W. Grå med orange blixtar – klassikern.'},
+  {name:'Kukirin G2 Pro',   need:20,   frame:'#374151', stem:'#111827', acc:'#f97316', R:15, hub:'#f97316', seat:true, P:3.15,G:3.35,bp:0.88, noise:2.0, vmax:13, damp:0.95,desc:'600 W med sadel. Stabil i stan.'},
+  {name:'Kukirin G2 Max',   need:50,   frame:'#4b5563', stem:'#111827', acc:'#fb923c', R:16, hub:'#fb923c', seat:true, P:3.3, G:3.3, bp:0.9,  noise:1.8, vmax:14, damp:1.1, desc:'1000 W och lång räckvidd.'},
+  {name:'Kukirin G2 Master',need:100,  frame:'#1f2937', stem:'#111827', acc:'#f97316', R:16, hub:'#f97316', dual:true, P:3.45,G:3.25,bp:0.92, noise:1.65,vmax:16, damp:1.25,desc:'2×1000 W. Svart med orange – 8 lampor.'},
+  {name:'Kukirin G3 Pro',   need:175,  frame:'#111827', stem:'#ea580c', acc:'#f97316', R:16, hub:'#9ca3af', dual:true, P:3.6, G:3.2, bp:0.95, noise:1.5, vmax:18, damp:1.4, desc:'2×1200 W. Orange styrstång!'},
+  {name:'Kukirin T4',       need:275,  frame:'#27272a', stem:'#18181b', acc:'#a3a3a3', R:16, hub:'#f97316', dual:true, P:3.7, G:3.15,bp:0.97, noise:1.4, vmax:19, damp:1.5, desc:'Terrängmaskin med grova däck.'},
+  {name:'Kukirin G4',       need:400,  frame:'#6b7280', stem:'#1f2937', acc:'#f97316', R:17, hub:'#374151', checker:true, P:3.8, G:3.1, bp:1.0, noise:1.3, vmax:20, damp:1.6, desc:'2000 W, 11" däck, rutmönster.'},
+  {name:'Kukirin G4 Ultra', need:600,  frame:'#4b5563', stem:'#1f2937', acc:'#ef4444', R:17, hub:'#ef4444', checker:true, dual:true, P:3.95,G:3.0,bp:1.04, noise:1.15,vmax:23, damp:1.8, desc:'Dubbla motorer, röd-orange detaljer.'},
+  {name:'Kukirin M4 Max',   need:850,  frame:'#18181b', stem:'#0a0a0a', acc:'#e5e7eb', R:17, hub:'#dc2626', dual:true, P:4.1, G:2.9, bp:1.08, noise:1.0, vmax:25, damp:2.0, desc:'Svart & silver. Brutal kraft.'},
+  {name:'Kukirin C1 Max',   need:1200, frame:'#9ca3af', stem:'#374151', acc:'#f97316', R:19, hub:'#111827', seat:true, basket:true, P:4.3, G:2.8, bp:1.12, noise:0.85,vmax:22, damp:2.2, desc:'Sittmodell med korg. Legend att stegra!'},
+];
+
+// ---------- Sparat ----------
+let save = {best:0, sel:0};
+try { Object.assign(save, JSON.parse(localStorage.getItem('kukirinStegring')||'{}')); } catch(e){}
+const store = () => { try{ localStorage.setItem('kukirinStegring', JSON.stringify(save)); }catch(e){} };
+const unlocked = i => save.best >= SC[i].need;
+
+// ---------- Canvas ----------
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+let W, H, DPR;
+// balansmätarens plats: till höger om BROMS-knappen; trickknapparna läggs i samma bredd under den
+function meterBox(){ const mLeft=124, mw=Math.min(400, W-mLeft-24); return {mw, mx:Math.max(W/2, mLeft+mw/2+6)}; }
+function resize(){ DPR = window.devicePixelRatio||1; W = innerWidth; H = innerHeight; cv.width=W*DPR; cv.height=H*DPR; ctx.setTransform(DPR,0,0,DPR,0,0);
+  const {mx,mw}=meterBox(), tb=document.getElementById('tricks'); if(tb){ tb.style.left=(mx-mw/2-6)+'px'; tb.style.width=(mw+12)+'px'; } }
+addEventListener('resize', resize); resize();
+
+// ---------- Kontroller ----------
+let gas=false, brake=false, keyGas=false, ptrGas=false, keyBrake=false, btnBrake=false, garageOpen=false;
+addEventListener('keydown', e=>{
+  if(garageOpen) return;
+  if([' ','ArrowUp','w','W'].includes(e.key)){keyGas=true;e.preventDefault();}
+  if(['s','S','ArrowDown'].includes(e.key)){keyBrake=true;e.preventDefault();}
+  const tk={e:'legover',r:'nohand',q:'legout'}[e.key.toLowerCase()];
+  if(tk && !e.repeat){ doTrick(tk); e.preventDefault(); }
+});
+addEventListener('keyup', e=>{
+  if([' ','ArrowUp','w','W'].includes(e.key)) keyGas=false;
+  if(['s','S','ArrowDown'].includes(e.key)) keyBrake=false;
+});
+// gasfingret följs för sig, så att man kan trycka på trickknappar med ett annat finger
+let gasPtr=null;
+cv.addEventListener('pointerdown', e=>{ if(e.button===2){keyBrake=true;return;} ptrGas=true; gasPtr=e.pointerId; });
+const ptrUp = e=>{ if(gasPtr===null || e.pointerId===gasPtr){ ptrGas=false; gasPtr=null; } btnBrake=false; };
+addEventListener('pointerup', ptrUp);
+addEventListener('pointercancel', ptrUp);
+const trickBtns=[...document.querySelectorAll('#tricks button')];
+trickBtns.forEach(b=>b.addEventListener('pointerdown', e=>{ e.stopPropagation(); e.preventDefault(); doTrick(b.dataset.t); }));
+cv.addEventListener('contextmenu', e=>e.preventDefault());
+addEventListener('mouseup', e=>{ if(e.button===2) keyBrake=false; });
+const bb = document.getElementById('brake');
+bb.addEventListener('pointerdown', e=>{ e.stopPropagation(); btnBrake=true; });
+
+// ---------- Speltillstånd ----------
+let a=0, av=0, v=3, worldX=0, wheelie=0, inWheelie=false, crashT=0, lastResult=null, noiseT=0, noiseV=0;
+let particles=[];
+
+function sc(){ return SC[save.sel]; }
+
+// ---------- Tricks (bara under stegring) ----------
+// dur = hur länge tricket tar, bonus = extra meter på stegringen, kick = hur mycket det rubbar balansen
+const TRICKS = {
+  legover:{name:'Benet runt styret', dur:1.1, bonus:6, kick:0.9},
+  nohand: {name:'Släpp styret',      dur:1.2, bonus:3, kick:0.5},
+  legout: {name:'Ett ben ut',        dur:0.9, bonus:2, kick:0.35},
+};
+let trick=null, trickMsg=null, trickCount=0;
+function doTrick(id){
+  if(garageOpen || crashT>0 || trick) return;
+  if(a < 0.15){ trickMsg={text:'Stegra först!', t:0.9, col:'#f8fafc'}; return; }
+  trick={id, t:0};
+  av += (Math.random()-0.35)*TRICKS[id].kick; // tricket rubbar balansen lite
+}
+function updateTrick(dt){
+  if(!trick) return;
+  const T=TRICKS[trick.id]; trick.t += dt;
+  if(trick.t >= T.dur){
+    trickCount++;
+    const bonus = T.bonus * Math.min(3, trickCount); // fler tricks i samma stegring = mer bonus
+    wheelie += bonus;
+    trickMsg={text:`${T.name}!  +${bonus} m${trickCount>1?'  (x'+Math.min(3,trickCount)+')':''}`, t:1.8, col:'#facc15'};
+    trick=null;
+  }
+}
+
+function endWheelie(crashed){
+  trick=null; trickCount=0;
+  if(wheelie > 0.5){
+    lastResult = {m:wheelie, crashed, t:2.2};
+    if(wheelie > save.best){
+      const old = save.best;
+      save.best = wheelie;
+      SC.forEach((s,i)=>{ if(old < s.need && save.best >= s.need) toast(`🔓 Ny upplåst!<br>${s.name}`); });
+      store();
+    }
+  }
+  wheelie=0; inWheelie=false;
+}
+
+function update(dt){
+  const s = sc();
+  gas = (keyGas||ptrGas) && crashT<=0;
+  brake = (keyBrake||btnBrake) && crashT<=0;
+
+  if(crashT>0){
+    crashT -= dt;
+    updateWreck(dt);
+    if(crashT<=0){ wreck=null; a=0; av=0; v=3; }
+  } else {
+    // fart: kicken gasar själv med snabb acceleration, S bromsar
+    if(brake) v = Math.max(2, v - 14*dt);
+    else v = Math.min(s.vmax, v + (2.2 + (s.vmax - v)*0.9)*dt);
+    // ojämn väg: slumpmässiga knuffar som växer lite med farten och stegringens längd
+    noiseT -= dt;
+    if(noiseT<=0){ noiseT = 0.15+Math.random()*0.35; noiseV = (Math.random()-0.5)*2*s.noise*(1+v/25+Math.min(wheelie,800)/800); }
+    const shaky = trick&&trick.id==='nohand' ? 1.6 : trick ? 1.2 : 1; // tricks gör det svårare att hålla balansen
+    const torque = (gas? s.P:0) - (brake? 3.5:0) - s.G*Math.sin(s.bp - a) + (a>0.02? noiseV*shaky:0);
+    av += torque*dt;
+    av *= Math.max(0, 1 - s.damp*dt);
+    a += av*dt;
+    if(a<0){ a=0; if(av< -1.5) spawnDust(); av=0; }
+
+    if(a>0.08){ inWheelie=true; wheelie += v*dt; updateTrick(dt); }
+    else if(inWheelie && a<0.02){ endWheelie(false); }
+
+    if(a > s.bp + 0.55){ // välte bakåt
+      startCrash();
+    }
+  }
+  worldX += v*dt;
+  shake = Math.max(0, shake - 40*dt);
+  if(trickMsg){ trickMsg.t -= dt; if(trickMsg.t<=0) trickMsg=null; }
+  const canTrick = crashT<=0 && a>=0.15 && !trick;
+  trickBtns.forEach(b=>{ b.disabled=!canTrick; b.classList.toggle('go', !!trick && trick.id===b.dataset.t); });
+  if(lastResult){ lastResult.t -= dt; if(lastResult.t<=0) lastResult=null; }
+  particles.forEach(p=>{p.x+=p.vx*dt; p.y+=p.vy*dt; p.vy+=60*dt; p.life-=dt;});
+  particles = particles.filter(p=>p.life>0);
+  if(gas && Math.random()<0.5) particles.push({x:0,y:0,vx:-40-Math.random()*40,vy:-20*Math.random(),life:0.5,r:3+Math.random()*3,dust:false});
+}
+// ---------- Krasch: föraren flyger av och allt tumlar ----------
+// x i meter (världen), y = höjd över marken i skärmpixlar, rot i radianer (positiv = moturs)
+let wreck=null;
+const scl = () => Math.min(1.3, Math.max(0.8, H/650));
+function bodyFrom(lx, ly, k){ // punkt i sparkcykelns koordinater -> världsläge just nu
+  const R=sc().R, ca=Math.cos(a), sa=Math.sin(a);
+  const dx=lx*ca+ly*sa, dy=-lx*sa+ly*ca - R;
+  return {x: worldX + dx*k/PX, y: -dy*k};
+}
+function startCrash(){
+  endWheelie(true); crashT=3.2;
+  const k=scl(), s=sc();
+  const c1=bodyFrom(48,-30,k), c2=bodyFrom(35,-80,k);
+  wreck={k,
+    sc:{x:c1.x, y:c1.y, vx:v*0.8, vy:260*k, rot:a, vr:3+Math.random()*2.5, r:26*k, lie:Math.PI, hits:0},
+    rd:{x:c2.x, y:c2.y, vx:v*0.55, vy:430*k, rot:a, vr:6+Math.random()*3, r:20*k, lie:Math.PI/2, hits:0},
+    t:0};
+  spawnDust(); spawnDust();
+}
+function stepBody(b, dt, k){
+  b.vy -= 1500*k*dt; b.x += b.vx*dt; b.y += b.vy*dt; b.rot += b.vr*dt;
+  if(b.y < b.r){ // i marken
+    b.y = b.r;
+    if(b.vy < -90*k){ // studs
+      b.vy = -b.vy*0.38; b.vx *= 0.72; b.vr = b.vr*0.55 - b.vx*0.18; b.hits++;
+      dustAt((b.x-worldX)*PX, 8+Math.min(10, Math.abs(b.vx)));
+      shake = Math.min(14, shake + 6);
+    } else { // glider och lägger sig
+      b.vy = 0; b.vx -= b.vx*Math.min(1,3.5*dt); b.vr *= Math.max(0,1-5*dt);
+      const tgt = Math.round((b.rot-b.lie)/Math.PI)*Math.PI + b.lie;
+      b.rot += (tgt-b.rot)*Math.min(1,5*dt);
+      if(Math.abs(b.vx)>1.5 && Math.random()<.3) dustAt((b.x-worldX)*PX, 1);
+    }
+  }
+}
+function updateWreck(dt){
+  if(!wreck) return;
+  wreck.t += dt;
+  stepBody(wreck.sc, dt, wreck.k); stepBody(wreck.rd, dt, wreck.k);
+  // kameran följer kraschen och håller den mitt i bilden
+  const mid = (wreck.sc.x + wreck.rd.x)/2, want = worldX + (W*0.18)/PX;
+  v = Math.max(0, (wreck.sc.vx + wreck.rd.vx)/2 + (mid - want)*2.5);
+}
+let shake=0;
+function dustAt(px, n){ for(let i=0;i<n;i++) particles.push({x:px,y:0,vx:(Math.random()-0.5)*140,vy:-Math.random()*90,life:0.5+Math.random()*0.5,r:4+Math.random()*6,dust:true}); }
+function spawnDust(){ for(let i=0;i<14;i++) particles.push({x:60,y:0,vx:(Math.random()-0.5)*120,vy:-Math.random()*80,life:0.6+Math.random()*0.4,r:4+Math.random()*5,dust:true}); }
+
+// ---------- Ritning ----------
+const PX = 40; // pixlar per meter
+function fillFor(color, x0, x1){
+  if(color!=='rainbow') return color;
+  const g = ctx.createLinearGradient(x0,0,x1,0);
+  ['#ef4444','#f97316','#facc15','#4ade80','#38bdf8','#a78bfa'].forEach((c,i,arr)=>g.addColorStop(i/(arr.length-1),c));
+  return g;
+}
+// ritar sparkcykel med bakhjulets markpunkt i (0,0), lutad 'ang' bakåt
+// Kukirin-stil (som G4): grå ram, svart lutande styrstång med orange text,
+// feta däck med svingarmar, bakskärm, orange rutmönster
+function checker(c,x,y,col,n=3,sz=2.6){
+  c.fillStyle=col;
+  for(let i=0;i<n;i++) for(let j=0;j<n;j++) if((i+j)%2===0) c.fillRect(x+i*sz,y+j*sz,sz,sz);
+}
+function line(c,x1,y1,x2,y2,w,col){ c.lineWidth=w; c.strokeStyle=col; c.beginPath(); c.moveTo(x1,y1); c.lineTo(x2,y2); c.stroke(); }
+function wheel(c,x,y,R,hub){
+  const rot = worldX*PX/R;
+  c.fillStyle='#0a0a0a'; c.beginPath(); c.arc(x,y,R,0,Math.PI*2); c.fill();
+  // grovt mönster på däcket (snurrar med farten)
+  c.strokeStyle='#2e2e2e'; c.lineWidth=2;
+  for(let k=0;k<12;k++){ const t=k/12*Math.PI*2+rot; c.beginPath(); c.moveTo(x+Math.cos(t)*(R-1),y+Math.sin(t)*(R-1)); c.lineTo(x+Math.cos(t)*(R-4),y+Math.sin(t)*(R-4)); c.stroke(); }
+  const rg=c.createRadialGradient(x-R*.2,y-R*.2,1,x,y,R*0.6); rg.addColorStop(0,'#4b5563'); rg.addColorStop(1,'#111827');
+  c.fillStyle=rg; c.beginPath(); c.arc(x,y,R*0.58,0,Math.PI*2); c.fill();
+  c.strokeStyle='#6b7280'; c.lineWidth=1.6;
+  for(let k=0;k<5;k++){ const t=k/5*Math.PI*2+rot; c.beginPath(); c.moveTo(x,y); c.lineTo(x+Math.cos(t)*R*0.52,y+Math.sin(t)*R*0.52); c.stroke(); }
+  c.strokeStyle=hub; c.lineWidth=2; c.beginPath(); c.arc(x,y,R*0.45,0,Math.PI*2); c.stroke();
+  c.fillStyle='#d1d5db'; c.beginPath(); c.arc(x,y,R*0.18,0,Math.PI*2); c.fill();
+  // glans på däcket
+  c.strokeStyle='rgba(255,255,255,.12)'; c.lineWidth=2; c.beginPath(); c.arc(x,y,R-2,Math.PI*1.1,Math.PI*1.45); c.stroke();
+}
+function drawScooter(c, s, ang, rider=true, scale=1){
+  c.save(); c.scale(scale,scale);
+  const R=s.R, L=96; c.lineCap='round'; c.lineJoin='round';
+  c.translate(0,-R); c.rotate(-ang);
+  const sx1=74, sy1=-30, sx2=66, sy2=-94; // styrstång nere/uppe (styret i höjd med förarens mage)
+
+  // bakskärm över bakhjulet
+  c.fillStyle='#262626'; c.beginPath(); c.arc(0,0,R+5,Math.PI*1.05,Math.PI*1.75); c.arc(0,0,R+1,Math.PI*1.75,Math.PI*1.05,true); c.fill();
+  c.fillStyle='#ef4444'; c.fillRect(-R-6,-8,3,5); // baklampa
+  wheel(c,0,0,R,s.hub);
+  wheel(c,L,0,R,s.hub);
+
+  // bakre svingarm + bakre fotplatta
+  line(c,2,0,24,-9,7,s.frame);
+  if(s.checker) checker(c,9,-8,s.acc);
+  c.fillStyle='#1f2937'; c.beginPath(); c.roundRect(4,-R-9,18,4,2); c.fill();
+  // däck (deck)
+  c.fillStyle=s.frame; c.beginPath(); c.roundRect(14,-14,54,13,3); c.fill();
+  c.fillStyle='#111827'; c.fillRect(16,-16,50,3); // grepptejp
+  if(s.checker){ checker(c,20,-10,s.acc); checker(c,56,-10,s.acc); }
+  else { c.fillStyle=s.acc; c.beginPath(); c.moveTo(24,-5); c.lineTo(34,-11); c.lineTo(32,-7); c.lineTo(42,-10); c.lineTo(30,-3); c.lineTo(32,-6); c.closePath(); c.fill(); } // blixt
+  // hals upp mot styrstången
+  c.fillStyle=s.frame; c.beginPath(); c.moveTo(60,-14); c.lineTo(68,-1); c.lineTo(80,-30); c.lineTo(70,-36); c.closePath(); c.fill();
+  // främre svingarm
+  line(c,74,-24,L,0,7,s.frame);
+  if(s.checker) checker(c,82,-14,s.acc);
+  if(s.dual){ c.fillStyle=s.acc; c.fillRect(L-3,-3,6,6); c.fillRect(-3,-3,6,6); } // motorer
+  // styrstång (svart eller färgad) med orange "text"
+  line(c,sx1,sy1,sx2,sy2,6,s.stem);
+  c.strokeStyle=s.acc; c.lineWidth=2;
+  for(let k=0;k<6;k++){ const t=0.35+k*0.07; c.beginPath(); c.moveTo(sx1+(sx2-sx1)*t-1,sy1+(sy2-sy1)*t); c.lineTo(sx1+(sx2-sx1)*(t+0.04)-1,sy1+(sy2-sy1)*(t+0.04)); c.stroke(); }
+  if(s.checker) checker(c,68,-52,s.acc,3,2);
+  // lampa + display + styre
+  c.fillStyle='#fef9c3'; c.beginPath(); c.arc(sx1-4,-58,3.5,0,Math.PI*2); c.fill();
+  c.fillStyle='#111'; c.fillRect(sx2-2,sy2-4,10,5);
+  line(c,sx2-10,sy2,sx2+8,sy2-2,5,'#111');
+  line(c,sx2-10,sy2,sx2-4,sy2+1,6,'#262626');
+  // sadel
+  if(s.seat){ line(c,30,-15,28,-52,4,'#262626'); c.fillStyle='#111'; c.beginPath(); c.roundRect(16,-58,26,7,3); c.fill(); }
+  // korg
+  if(s.basket){ c.strokeStyle='#9ca3af'; c.lineWidth=1.5; c.strokeRect(sx1-2,-80,20,14); line(c,sx1+4,-80,sx1+4,-66,1,'#9ca3af'); line(c,sx1+10,-80,sx1+10,-66,1,'#9ca3af'); }
+
+  if(rider) drawRiderShapes(c, s, false, 0);
+  c.restore();
+}
+// Föraren. loose=true: armar och ben flaxar fritt (i en krasch)
+function drawRiderShapes(c, s, loose, t){
+  {
+    const kick = loose ? Math.sin(t*11)*10 : 0;
+    // pågående trick (bara när föraren sitter på sparkcykeln)
+    const tr = (!loose && trick) ? trick : null, tp = tr ? Math.min(1, tr.t/TRICKS[tr.id].dur) : 0;
+    const env = Math.sin(tp*Math.PI); // 0 -> 1 -> 0
+    const lerp=(p,q,f)=>[p[0]+(q[0]-p[0])*f, p[1]+(q[1]-p[1])*f];
+    const along=(pts,f)=>{ const x=Math.min(.999,Math.max(0,f))*(pts.length-1), i=Math.floor(x), u=x-i, e=u*u*(3-2*u); return lerp(pts[i],pts[i+1],e); };
+    // led (knä/armbåge) mellan två punkter, böjd åt ett håll
+    const joint=(A,B,len,dir)=>{ const dx=B[0]-A[0], dy=B[1]-A[1], d=Math.hypot(dx,dy)||1, h=Math.sqrt(Math.max(0,(len/2)**2-(d/2)**2));
+      return [(A[0]+B[0])/2 + dir*dy/d*h, (A[1]+B[1])/2 - dir*dx/d*h]; };
+    c.lineCap='round'; c.lineJoin='round';
+    const jacket = s.acc==='#e5e7eb'?'#b91c1c':'#c2410c', jacketHi = s.acc==='#e5e7eb'?'#ef4444':'#fb923c';
+    const limb=(pts,w,col)=>{ c.strokeStyle=col; c.lineWidth=w; c.beginPath(); c.moveTo(pts[0],pts[1]); for(let k=2;k<pts.length;k+=2) c.lineTo(pts[k],pts[k+1]); c.stroke(); };
+    const shoe=(F,dark)=>{ c.fillStyle=dark?'#9ca3af':'#e5e7eb'; c.beginPath(); c.roundRect(F[0]-7,F[1]-1,17,4,2); c.fill();
+      c.fillStyle=dark?'#0b0b0f':'#111827'; c.beginPath(); c.roundRect(F[0]-6,F[1]-7,15,7,3); c.fill(); };
+    // fötter, händer
+    const hipB=[31,-72], hipF=[29,-73], sh=[38,-106];
+    let backFoot=[42+kick,-17], frontFoot=[27-kick,-17];
+    let hand = loose ? [52+Math.cos(t*13)*14, -114+Math.sin(t*13)*16] : [58,-92];
+    if(tr && tr.id==='legout') frontFoot = lerp(frontFoot, [-20,-40], env);
+    if(tr && tr.id==='legover') frontFoot = along([[27,-17],[52,-58],[80,-80],[84,-104],[66,-116],[46,-104],[36,-60],[27,-17]], tp);
+    if(tr && tr.id==='nohand'){ const w=performance.now()/90; hand = lerp(hand,[44+Math.cos(w)*5,-150+Math.sin(w)*3],env); }
+    // bakre ben (mörkare, längre bort)
+    limb([...backFoot, ...joint(backFoot,hipB,60,-1), ...hipB],8,'#1f2a44');
+    shoe(backFoot,true);
+    // främre ben: jeans med knä
+    const legOverBar = tr && tr.id==='legover' && tp>0.2 && tp<0.8;
+    const frontLeg=()=>{ const kn=joint(frontFoot,hipF,62,-1);
+      limb([...frontFoot, ...kn, ...hipF],9,'#2c3e6b');
+      c.strokeStyle='rgba(255,255,255,.12)'; c.lineWidth=2; c.beginPath(); c.moveTo(frontFoot[0]+2,frontFoot[1]-3); c.lineTo(kn[0],kn[1]); c.stroke();
+      shoe(frontFoot,false); };
+    if(!legOverBar) frontLeg();
+    // bål: jacka med skuggning
+    const jg=c.createLinearGradient(24,0,46,0); jg.addColorStop(0,jacket); jg.addColorStop(.6,jacketHi); jg.addColorStop(1,jacket);
+    c.fillStyle=jg; c.beginPath(); c.moveTo(24,-70); c.quadraticCurveTo(22,-96,32,-112); c.lineTo(46,-110); c.quadraticCurveTo(46,-90,38,-70); c.closePath(); c.fill();
+    c.strokeStyle='rgba(0,0,0,.25)'; c.lineWidth=1.2; c.beginPath(); c.moveTo(34,-108); c.lineTo(31,-72); c.stroke(); // dragkedja
+    c.fillStyle='#111827'; c.fillRect(24,-74,15,5); // bälte/kant
+    // ryggsäck
+    c.fillStyle='#1f2937'; c.beginPath(); c.roundRect(15,-108,11,30,4); c.fill();
+    // arm: överarm, underarm, handske
+    limb([...sh, ...joint(sh,hand,40,-1), ...hand],7,jacket);
+    c.fillStyle='#0b0b0f'; c.beginPath(); c.arc(hand[0],hand[1],3.8,0,Math.PI*2); c.fill();
+    if(legOverBar) frontLeg(); // benet syns framför styret när det går runt
+    // hals + huvud med hjälm och visir
+    c.fillStyle='#e0b48a'; c.fillRect(37,-117,5,7);
+    c.fillStyle='#eac39b'; c.beginPath(); c.ellipse(43,-123,8,9,0,0,Math.PI*2); c.fill();
+    const hg=c.createRadialGradient(40,-132,1,42,-126,13); hg.addColorStop(0,'#4b5563'); hg.addColorStop(1,'#0b0b0f');
+    c.fillStyle=hg; c.beginPath(); c.moveTo(31,-121); c.quadraticCurveTo(31,-137,44,-137); c.quadraticCurveTo(56,-136,54,-121); c.lineTo(49,-122); c.lineTo(31,-120); c.closePath(); c.fill();
+    c.fillStyle='rgba(120,180,255,.55)'; c.beginPath(); c.moveTo(48,-127); c.lineTo(55,-125); c.lineTo(53,-119); c.lineTo(48,-121); c.closePath(); c.fill();
+    c.fillStyle=s.acc; c.fillRect(33,-131,15,2);
+    c.strokeStyle='rgba(255,255,255,.35)'; c.lineWidth=1.5; c.beginPath(); c.arc(43,-128,8,Math.PI*1.15,Math.PI*1.5); c.stroke();
+  }
+}
+
+// Ritar sparkcykel och förare var för sig medan de tumlar
+function drawWreck(s, bx, by){
+  const k=wreck.k, t=wreck.t;
+  const shadow=(b,w)=>{ const sx=bx+(b.x-worldX)*PX, f=Math.max(.25,1-b.y/(260*k));
+    ctx.fillStyle=`rgba(0,0,0,${.45*f})`; ctx.beginPath(); ctx.ellipse(sx,by+2,w*k*f,6*f,0,0,Math.PI*2); ctx.fill(); };
+  shadow(wreck.sc,60); shadow(wreck.rd,30);
+  // sparkcykeln, roterad runt sin mittpunkt
+  const S=wreck.sc;
+  ctx.save(); ctx.translate(bx+(S.x-worldX)*PX, by-S.y); ctx.rotate(-S.rot);
+  ctx.translate(-48*k, (s.R+30)*k);
+  drawScooter(ctx, s, 0, false, k);
+  ctx.restore();
+  // föraren, roterad runt höfterna, med flaxande armar och ben tills han ligger still
+  const Rd=wreck.rd, still = Rd.y<=Rd.r+0.5 && Math.abs(Rd.vx)<0.5;
+  ctx.save(); ctx.translate(bx+(Rd.x-worldX)*PX, by-Rd.y); ctx.rotate(-Rd.rot); ctx.scale(k,k); ctx.translate(-35,80);
+  drawRiderShapes(ctx, s, !still, t);
+  ctx.restore();
+}
+// ---------- Realistisk kvällsstad ----------
+const hash = n => { n = Math.sin(n*127.1+311.7)*43758.5453; return n-Math.floor(n); };
+const STARS = Array.from({length:90},(_,i)=>[hash(i+1),hash(i+99)*0.42,hash(i+7)]);
+// asfalt-textur: brus som upprepas
+const ASPH = (()=>{ const c=document.createElement('canvas'); c.width=256; c.height=128; const x=c.getContext('2d');
+  x.fillStyle='#2a2b33'; x.fillRect(0,0,256,128);
+  for(let i=0;i<5000;i++){ const v=30+Math.random()*40|0; x.fillStyle=`rgba(${v+20},${v+20},${v+26},${Math.random()*.6})`; x.fillRect(Math.random()*256,Math.random()*128,1+Math.random()*1.5,1+Math.random()*1.5); }
+  for(let i=0;i<6;i++){ x.strokeStyle='rgba(10,10,14,.5)'; x.lineWidth=1; x.beginPath(); let px=Math.random()*256,py=Math.random()*128; x.moveTo(px,py); for(let k=0;k<5;k++){px+=Math.random()*30-10;py+=Math.random()*14-7;x.lineTo(px,py);} x.stroke(); }
+  return c; })();
+let asphPat=null;
+function layer(par, spacing, fn){
+  const d=worldX*PX*par, off=d%spacing, base=Math.floor(d/spacing);
+  for(let i=-1;i<W/spacing+2;i++) fn(i*spacing-off, base+i);
+}
+function draw(){
+  const s = sc();
+  const groundY = H*0.72, t = performance.now()/1000;
+  const sunX = W*0.74, sunY = groundY-58;
+  ctx.save(); if(shake>0) ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
+  // himmel: skymning
+  const sky = ctx.createLinearGradient(0,0,0,groundY);
+  sky.addColorStop(0,'#0a1033'); sky.addColorStop(.38,'#2b2a63'); sky.addColorStop(.68,'#8a4a78'); sky.addColorStop(.88,'#e98a63'); sky.addColorStop(1,'#ffc685');
+  ctx.fillStyle=sky; ctx.fillRect(0,0,W,groundY);
+  // stjärnor som blinkar svagt
+  ctx.fillStyle='#fff';
+  STARS.forEach(([x,y,b])=>{ ctx.globalAlpha=(.15+.6*b)*(.75+.25*Math.sin(t*1.5+b*20))*(1-y*1.8); ctx.fillRect(x*W,y*groundY,b>.8?2:1.2,b>.8?2:1.2); });
+  ctx.globalAlpha=1;
+  // solens sken
+  let g = ctx.createRadialGradient(sunX,sunY,0,sunX,sunY,Math.max(W,H)*0.6);
+  g.addColorStop(0,'rgba(255,214,150,.75)'); g.addColorStop(.12,'rgba(255,170,110,.35)'); g.addColorStop(.4,'rgba(230,110,110,.12)'); g.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,groundY);
+  g = ctx.createRadialGradient(sunX,sunY,0,sunX,sunY,44); g.addColorStop(0,'#fffbe8'); g.addColorStop(.7,'#ffe2a0'); g.addColorStop(1,'rgba(255,200,120,0)');
+  ctx.fillStyle=g; ctx.beginPath(); ctx.arc(sunX,sunY,44,0,Math.PI*2); ctx.fill();
+  // tunna moln som solen lyser upp underifrån
+  ctx.filter='blur(7px)';
+  layer(.03,520,(x,i)=>{ const y=groundY*(.18+hash(i)*.32), w=180+hash(i*3)*160;
+    const cg=ctx.createLinearGradient(0,y-14,0,y+14); cg.addColorStop(0,'rgba(120,90,150,.0)'); cg.addColorStop(.5,'rgba(150,100,150,.45)'); cg.addColorStop(1,'rgba(255,170,130,.55)');
+    ctx.fillStyle=cg; ctx.beginPath(); ctx.ellipse(x+w/2,y,w/2,9+hash(i*5)*6,0,0,Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(x+w*.35,y-6,w*.25,7,0,0,Math.PI*2); ctx.fill(); });
+  ctx.filter='none';
+  // avlägsen skyline i dis
+  layer(.07,58,(x,i)=>{ const h=50+hash(i*3.1)*110+(hash(i*9.2)>.92?80:0);
+    ctx.fillStyle='rgba(84,62,120,.9)'; ctx.fillRect(x,groundY-h,54,h);
+    if(hash(i*4.4)>.75){ ctx.fillRect(x+24,groundY-h-22,3,22); ctx.fillStyle='#ff4d4d'; ctx.globalAlpha=.5+.5*Math.sin(t*3+i); ctx.fillRect(x+23,groundY-h-24,5,3); ctx.globalAlpha=1; } });
+  // dis framför skylinen
+  g = ctx.createLinearGradient(0,groundY-170,0,groundY); g.addColorStop(0,'rgba(240,150,130,0)'); g.addColorStop(1,'rgba(240,150,130,.35)');
+  ctx.fillStyle=g; ctx.fillRect(0,groundY-170,W,170);
+  // närmare hus med fasadljus, tak och fönster
+  layer(.22,200,(x,i)=>{
+    const w=130+hash(i*1.7)*55, h=110+hash(i*2.3)*170, top=groundY-h;
+    const fg=ctx.createLinearGradient(x,0,x+w,0); fg.addColorStop(0,'#1c1638'); fg.addColorStop(.85,'#251c47'); fg.addColorStop(1,'#5a3a5e');
+    ctx.fillStyle=fg; ctx.fillRect(x,top,w,h);
+    ctx.fillStyle='#120e26'; ctx.fillRect(x-3,top-5,w+6,6); // takkant
+    if(hash(i*6.6)>.5){ ctx.fillRect(x+w*.2,top-16,22,11); ctx.fillRect(x+w*.62,top-10,12,5); } // fläktar på taket
+    const cols=Math.floor((w-16)/22), rows=Math.floor((h-24)/26);
+    for(let r=0;r<rows;r++) for(let c2=0;c2<cols;c2++){
+      const wx=x+10+c2*22, wy=top+12+r*26, lit=hash(i*13.3+r*7.1+c2*3.7);
+      if(lit>.55){ ctx.fillStyle=lit>.9?'#ffe7b0':lit>.75?'#ffc978':'#e8a35c'; ctx.globalAlpha=.85; }
+      else { ctx.fillStyle='#2f2858'; ctx.globalAlpha=1; }
+      ctx.fillRect(wx,wy,13,16); ctx.globalAlpha=1;
+      ctx.fillStyle='rgba(0,0,0,.35)'; ctx.fillRect(wx,wy+16,13,2); // fönsterbleck
+    }
+  });
+  // trottoar
+  const sw = 16;
+  g = ctx.createLinearGradient(0,groundY-4,0,groundY+sw); g.addColorStop(0,'#7c728f'); g.addColorStop(1,'#4d4660');
+  ctx.fillStyle=g; ctx.fillRect(0,groundY-4,W,sw+4);
+  ctx.fillStyle='rgba(0,0,0,.25)'; layer(1,60,x=>ctx.fillRect(x,groundY-4,1.5,sw+4)); // plattfogar
+  // gatlyktor med ljuskägla
+  layer(1,330,(x)=>{
+    const lx=x+60, top=groundY-150;
+    g=ctx.createRadialGradient(lx+22,top+6,0,lx+22,top+6,140); g.addColorStop(0,'rgba(255,210,140,.35)'); g.addColorStop(1,'rgba(255,210,140,0)');
+    ctx.fillStyle=g; ctx.fillRect(lx-120,top-140,290,300);
+    ctx.fillStyle='rgba(255,210,140,.10)'; ctx.beginPath(); ctx.moveTo(lx+16,top+8); ctx.lineTo(lx+28,top+8); ctx.lineTo(lx+80,groundY+60); ctx.lineTo(lx-36,groundY+60); ctx.closePath(); ctx.fill();
+    ctx.fillStyle='#15131f'; ctx.fillRect(lx-2,top,5,150); ctx.fillRect(lx-5,groundY-6,11,6);
+    ctx.fillRect(lx,top,26,4); ctx.fillStyle='#fff1cf'; ctx.fillRect(lx+15,top+4,14,4);
+  });
+  // asfalt
+  if(!asphPat) asphPat=ctx.createPattern(ASPH,'repeat');
+  ctx.save(); ctx.translate(-((worldX*PX)%256),0); ctx.fillStyle=asphPat; ctx.fillRect(0,groundY+sw,W+512,H-groundY); ctx.restore();
+  g = ctx.createLinearGradient(0,groundY+sw,0,H); g.addColorStop(0,'rgba(255,170,120,.16)'); g.addColorStop(.4,'rgba(0,0,0,0)'); g.addColorStop(1,'rgba(0,0,0,.45)');
+  ctx.fillStyle=g; ctx.fillRect(0,groundY+sw,W,H-groundY);
+  ctx.fillStyle='#14141c'; ctx.fillRect(0,groundY+sw,W,3); // kantsten-skugga
+  // vägmarkering
+  const off2 = (worldX*PX)%90;
+  for(let x=-off2; x<W; x+=90){ ctx.fillStyle='rgba(235,228,205,.85)'; ctx.fillRect(x,groundY+54,46,5); ctx.fillStyle='rgba(0,0,0,.25)'; ctx.fillRect(x,groundY+59,46,1); }
+  // fartstreck vid hög fart
+  if(v>9){ ctx.strokeStyle='rgba(255,255,255,'+Math.min(.18,(v-9)*.02)+')'; ctx.lineWidth=1;
+    for(let k=0;k<8;k++){ const yy=groundY+20+hash(k+Math.floor(t*8))*(H-groundY-30), xx=hash(k*3+Math.floor(t*8))*W; ctx.beginPath(); ctx.moveTo(xx,yy); ctx.lineTo(xx-60-v*3,yy); ctx.stroke(); } }
+  // meter-skyltar varje 50 m
+  const startM = Math.floor(worldX/50)*50;
+  for(let m=startM; m<worldX+W/PX; m+=50){
+    const x = W*0.3 + (m-worldX)*PX;
+    ctx.fillStyle='#1b1a24'; ctx.fillRect(x,groundY-52,3,52);
+    ctx.fillStyle='#0f6b3e'; ctx.fillRect(x-14,groundY-66,40,18); ctx.strokeStyle='#e8f5ec'; ctx.lineWidth=1.5; ctx.strokeRect(x-12,groundY-64,36,14);
+    ctx.fillStyle='#f8fafc'; ctx.font='bold 11px system-ui'; ctx.textAlign='center'; ctx.fillText(m+' m',x+6,groundY-53); ctx.textAlign='left';
+  }
+
+  const bx = W*0.3, by = groundY+sw+30;
+  // partiklar
+  particles.forEach(p=>{
+    ctx.globalAlpha=Math.max(0,p.life*1.2);
+    ctx.fillStyle = p.dust? 'rgba(200,190,210,.8)' : 'rgba(150,150,170,.6)';
+    ctx.beginPath(); ctx.arc(bx+p.x, by-4+p.y, p.r*(1.6-p.life), 0, Math.PI*2); ctx.fill();
+  });
+  ctx.globalAlpha=1;
+  const sc2 = Math.min(1.3, Math.max(0.8, H/650));
+  if(wreck){ drawWreck(s, bx, by); }
+  else {
+  // mjuk skugga som krymper när framhjulet lyfter
+  g = ctx.createRadialGradient(bx+40*sc2,by+2,0,bx+40*sc2,by+2,70*sc2);
+  g.addColorStop(0,'rgba(0,0,0,.55)'); g.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.save(); ctx.translate(bx+40*sc2,by+2); ctx.scale(1-Math.min(.3,a*.25),.12); ctx.translate(-(bx+40*sc2),-(by+2));
+  ctx.fillStyle=g; ctx.beginPath(); ctx.arc(bx+40*sc2,by+2,70*sc2,0,Math.PI*2); ctx.fill(); ctx.restore();
+  // framlampans ljuskägla
+  ctx.save(); ctx.translate(bx,by); ctx.scale(sc2,sc2); ctx.translate(0,-s.R); ctx.rotate(-a);
+  g = ctx.createLinearGradient(70,-58,300,-58); g.addColorStop(0,'rgba(255,248,210,.45)'); g.addColorStop(1,'rgba(255,248,210,0)');
+  if(crashT<=0){ ctx.fillStyle=g; ctx.beginPath(); ctx.moveTo(70,-60); ctx.lineTo(320,-110+a*40); ctx.lineTo(320,20+a*40); ctx.closePath(); ctx.fill(); }
+  ctx.restore();
+  ctx.save(); ctx.translate(bx,by);
+  drawScooter(ctx, s, a, true, sc2);
+  ctx.restore();
+  }
+  ctx.restore(); // slut på skakning
+  // kantljus från solen + vinjett
+  g = ctx.createRadialGradient(W/2,H*.55,Math.min(W,H)*.35,W/2,H*.55,Math.max(W,H)*.85);
+  g.addColorStop(0,'rgba(0,0,0,0)'); g.addColorStop(1,'rgba(5,3,15,.55)');
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+
+  // balansmätare
+  const {mx, mw} = meterBox(), my=H-84; // till höger om BROMS-knappen, trickknapparna under
+  ctx.fillStyle='rgba(15,23,42,.7)'; ctx.fillRect(mx-mw/2-6,my-16,mw+12,32);
+  const maxA = s.bp+0.55;
+  const good0 = (s.bp-0.25)/maxA, good1=(s.bp+0.2)/maxA;
+  ctx.fillStyle='#334155'; ctx.fillRect(mx-mw/2,my-8,mw,16);
+  ctx.fillStyle='#16a34a'; ctx.fillRect(mx-mw/2+mw*good0,my-8,mw*(good1-good0),16);
+  ctx.fillStyle='#dc2626'; ctx.fillRect(mx-mw/2+mw*((s.bp+0.38)/maxA),my-8,mw*(1-(s.bp+0.38)/maxA),16);
+  ctx.fillStyle='#fff'; ctx.fillRect(mx-mw/2+mw*Math.min(1,a/maxA)-2,my-12,4,24);
+
+  // resultat
+  if(crashT>0){ bigText('VURPA! 💥', '#ef4444'); }
+  if(trickMsg){
+    ctx.globalAlpha=Math.min(1,trickMsg.t*2); ctx.textAlign='center'; ctx.font='900 30px system-ui';
+    ctx.lineWidth=6; ctx.strokeStyle='rgba(15,23,42,.85)'; ctx.strokeText(trickMsg.text, W/2, H*0.36);
+    ctx.fillStyle=trickMsg.col; ctx.fillText(trickMsg.text, W/2, H*0.36);
+    ctx.textAlign='left'; ctx.globalAlpha=1;
+  }
+  if(lastResult){
+    ctx.globalAlpha=Math.min(1,lastResult.t);
+    ctx.fillStyle='#fff'; ctx.font='bold 26px system-ui'; ctx.textAlign='center';
+    ctx.fillText(`${lastResult.crashed?'Välte efter':'Stegring:'} ${lastResult.m.toFixed(1)} m`, W/2, H*0.25 + (crashT>0?50:0));
+    ctx.textAlign='left'; ctx.globalAlpha=1;
+  }
+}
+function bigText(t,c){ ctx.fillStyle=c; ctx.font='900 48px system-ui'; ctx.textAlign='center'; ctx.fillText(t,W/2,H*0.25); ctx.textAlign='left'; }
+
+// ---------- HUD ----------
+const $ = id=>document.getElementById(id);
+function hud(){
+  $('cur').textContent = wheelie.toFixed(1)+' m';
+  $('best').textContent = 'Rekord: '+save.best.toFixed(1)+' m';
+  $('scName').textContent = sc().name;
+  $('speed').textContent = Math.round(v*3.6)+' km/h';
+  const nxt = SC.find(s=>s.need>save.best);
+  if(nxt){
+    const prev = [...SC].reverse().find(s=>s.need<=save.best).need;
+    const best = Math.max(save.best, wheelie);
+    $('barIn').style.width = Math.min(100,(best-prev)/(nxt.need-prev)*100)+'%';
+    $('next').textContent = `Nästa: ${nxt.name} vid ${nxt.need} m`;
+  } else { $('barIn').style.width='100%'; $('next').textContent='Alla kukirins upplåsta! 🏆'; }
+}
+let toastT;
+function toast(html){ const t=$('toast'); t.innerHTML=html; t.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('show'),2600); }
+
+// ---------- Garage ----------
+function openGarage(){
+  garageOpen=true; keyGas=ptrGas=keyBrake=btnBrake=false;
+  const list=$('list'); list.innerHTML='';
+  const maxOf = k=>Math.max(...SC.map(s=>s[k]));
+  SC.forEach((s,i)=>{
+    const d=document.createElement('div');
+    d.className='card'+(i===save.sel?' sel':'')+(unlocked(i)?'':' locked');
+    const pc=document.createElement('canvas'); d.appendChild(pc);
+    const ok=unlocked(i);
+    d.insertAdjacentHTML('beforeend',`<b>${ok?s.name:'🔒 '+s.name}</b><div class="small">${ok?s.desc:'Lås upp: stegra '+s.need+' m'}</div>
+      <div class="stat"><span>Fart</span><i><b style="width:${s.vmax/maxOf('vmax')*100}%"></b></i></div>
+      <div class="stat"><span>Stabilitet</span><i><b style="width:${(1-s.noise/3)*100}%"></b></i></div>
+      <div class="stat"><span>Kraft</span><i><b style="width:${s.P/maxOf('P')*100}%"></b></i></div>`);
+    if(ok) d.onclick=()=>{ save.sel=i; store(); openGarage(); };
+    list.appendChild(d);
+    requestAnimationFrame(()=>{
+      const r=pc.getBoundingClientRect(); pc.width=r.width*DPR; pc.height=r.height*DPR;
+      const c=pc.getContext('2d'); c.setTransform(DPR,0,0,DPR,0,0);
+      c.translate(r.width/2-40, r.height-8);
+      c.globalAlpha = ok?1:0.35;
+      drawScooter(c, ok?s:{...s,frame:'#64748b',stem:'#475569',acc:'#94a3b8',hub:'#94a3b8'}, 0, false, 0.6);
+    });
+  });
+  $('garage').style.display='flex';
+}
+$('garBtn').onclick = openGarage;
+$('close').onclick = ()=>{ $('garage').style.display='none'; garageOpen=false; a=0; av=0; wheelie=0; inWheelie=false; wreck=null; crashT=0; };
+
+// ---------- Loop ----------
+let last=performance.now();
+function loop(t){
+  const dt=Math.min(0.033,(t-last)/1000); last=t;
+  if(!garageOpen){ update(dt); }
+  draw(); hud();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

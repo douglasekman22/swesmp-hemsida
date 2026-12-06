@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spelhallen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800&display=swap">
+<style>
+/* VOICE: lekfull spelhall, snabb att förstå, inga onödiga ord
+   IDEA: en arkadhall med spelkassetter på hyllan, man stoppar in en och spelar
+   PICTURE: stora spelkassetter med egna ritade bilder; spelet tar över hela skärmen
+   COLOUR and TYPE: varmt gult golv, djup aubergine som konsol, röd accent; Rubik 800 + Rubik
+   LAYOUT: kort titelrad, kassetter i rutnät, spelet i helskärm med en stäng-knapp */
+:root{color-scheme:light dark;--bg:light-dark(#ffd23f,#2a1838);--ink:light-dark(#2a1838,#fff4d6);--box:light-dark(#2a1838,#1a0f24);--acc:#ff3b5c;--card:light-dark(#fff8e1,#3a2550)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px);max-width:1240px;margin:auto}
+header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 24px}
+h1{font-size:clamp(34px,6vw,52px);line-height:1.05;margin:0;font-weight:800}
+h1 span{display:inline-block;transform:rotate(-3deg)}
+.sub{margin:0;font-size:17px;opacity:.85}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:24px;margin-top:28px}
+.cart{all:unset;cursor:pointer;background:var(--card);color:var(--ink);border-radius:20px 20px 10px 10px;box-shadow:0 7px 0 var(--box);display:flex;flex-direction:column;overflow:hidden;transition:transform .15s}
+.cart:hover{transform:translateY(-4px)}
+.cart:focus-visible{outline:4px solid var(--acc);outline-offset:3px}
+.cart svg,.cart img{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;background:var(--box)}
+.cart .t{padding:14px 18px 2px;font-weight:800;font-size:22px}
+.cart .d{padding:0 18px 18px;font-size:15px;opacity:.8}
+.play{position:fixed;inset:0;background:#000;display:none;z-index:9}
+.play.on{display:block}
+.play iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
+.x{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:2;font:600 16px Rubik,sans-serif;min-height:44px;padding:0 16px;border:0;border-radius:12px;background:var(--box);color:#fff4d6;cursor:pointer;box-shadow:0 4px 14px #0006}
+.x:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
+.foot{font-size:14px;opacity:.75;margin-top:28px}
+@media(prefers-reduced-motion:reduce){.cart{transition:none}}
+</style>
+</head>
+<body>
+<main class="band">
+<header><h1><span>Spelhallen</span></h1><p class="sub">Välj en kassett och spela.</p></header>
+<div class="grid" id="grid"></div>
+<p class="foot">Varje spel sparar sina egna rekord i den här webbläsaren. Tryck Esc eller ”Tillbaka till hallen” för att lämna ett spel. · <a href="../" style="color:inherit">Till swesmp.net</a></p>
+</main>
+<script>
+{
+const games=[
+{id:'skidspel',name:'Dogges Skidspel',desc:'Åk nerför berget i 3D, hoppa, grinda rails och gör volter.',src:'games/skidspel.html',shot:'img/skidspel.jpg',
+icon:'<rect width="160" height="100" fill="#8fbbe6"/><path d="M0 62l40-34 26 20 34-38 60 52v38H0z" fill="#e3edf6"/><path d="M100 10l-12 14 12-4 10 6z" fill="#fff"/><path d="M0 100V76l160-30v54z" fill="#fff"/><g transform="rotate(-17 80 70)"><rect x="52" y="78" width="56" height="4" rx="2" fill="#e63946"/><path d="M74 78l4-14h6l-2 14z" fill="#1e3a8a"/><rect x="72" y="50" width="14" height="16" rx="5" fill="#e63946"/><circle cx="79" cy="44" r="7" fill="#1d4ed8"/><rect x="74" y="43" width="11" height="3" fill="#ff9f1c"/></g><g fill="#1f4a38"><path d="M18 74l8-20 8 20z"/><path d="M134 54l7-18 7 18z"/></g>'},
+{id:'kukirin',name:'Kukirin Stegring',desc:'Stegra elsparkcykeln så långt du kan och lås upp nya modeller i garaget.',src:'games/kukirin.html',shot:'img/kukirin.jpg',
+icon:'<rect width="160" height="100" fill="#1e3a8a"/><rect y="40" width="160" height="30" fill="#f59e0b" opacity=".55"/><circle cx="124" cy="58" r="14" fill="#fef08a"/><g fill="#1e1b4b"><rect x="8" y="34" width="26" height="40"/><rect x="40" y="46" width="22" height="28"/><rect x="132" y="40" width="24" height="34"/></g><rect y="74" width="160" height="26" fill="#334155"/><g transform="rotate(-24 50 86)"><circle cx="50" cy="80" r="8" fill="#0a0a0a"/><circle cx="100" cy="80" r="8" fill="#0a0a0a"/><circle cx="50" cy="80" r="3" fill="#f97316"/><circle cx="100" cy="80" r="3" fill="#f97316"/><rect x="56" y="70" width="34" height="6" rx="2" fill="#6b7280"/><path d="M90 74l6-44" stroke="#1f2937" stroke-width="4" stroke-linecap="round"/><path d="M90 30h10" stroke="#111" stroke-width="4" stroke-linecap="round"/><path d="M66 70l6-18 4-14" stroke="#1e3a8a" stroke-width="5" stroke-linecap="round" fill="none"/><path d="M76 38l12-6" stroke="#fcd34d" stroke-width="4" stroke-linecap="round"/><rect x="70" y="24" width="8" height="16" rx="3" fill="#f97316"/><circle cx="74" cy="18" r="6" fill="#111"/></g>'},
+{id:'ovanligast',name:'Ovanligast vinner',desc:'Svara rätt på frågan, men med det svar som nästan ingen annan skulle komma på.',src:'games/ovanligast.html',
+icon:'<rect width="160" height="100" fill="#b3122e"/><g transform="rotate(-5 80 50)"><rect x="22" y="16" width="86" height="58" rx="8" fill="#fff6e5"/><rect x="32" y="28" width="60" height="7" rx="3" fill="#2a0a12"/><rect x="32" y="42" width="44" height="7" rx="3" fill="#2a0a12" opacity=".4"/><rect x="32" y="58" width="66" height="8" rx="4" fill="#2a0a1220"/><rect x="32" y="58" width="52" height="8" rx="4" fill="#ff7a1a"/></g><g fill="#ffc93c"><rect x="116" y="62" width="10" height="22" rx="2"/><rect x="130" y="48" width="10" height="36" rx="2"/><rect x="144" y="26" width="10" height="58" rx="2"/></g>'},
+{id:'stavning',name:'Stavningsmästaren',desc:'Ordet syns en kort stund. Skriv det rätt innan hjärtana tar slut.',src:'games/stavning.html',
+icon:'<rect width="160" height="100" fill="#2f5d8a"/><g transform="rotate(-4 80 50)"><rect x="24" y="12" width="104" height="76" rx="4" fill="#fffdf3"/><g stroke="#bcd3ee" stroke-width="1.5"><path d="M24 34h104M24 50h104M24 66h104M24 82h104"/></g><path d="M40 12v76" stroke="#f1a7a7" stroke-width="2"/><path d="M50 46c4-12 8-12 10 0s6 12 10 0 8-12 10 0 6 12 12 0" stroke="#1b3a8c" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M98 70l6 7 14-16" stroke="#2a9d4b" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="rotate(35 130 30)"><rect x="124" y="4" width="10" height="44" rx="2" fill="#d62828"/><path d="M124 48h10l-5 10z" fill="#f3d9a4"/></g>'}
+];
+const grid=document.getElementById('grid');
+grid.innerHTML=games.map(g=>`<button class="cart" data-id="${g.id}">${g.shot?`<img src="${g.shot}" alt="" width="800" height="500" loading="lazy">`:`<svg viewBox="0 0 160 100" aria-hidden="true">${g.icon}</svg>`}<span class="t">${g.name}</span><span class="d">${g.desc}</span></button>`).join('');
+// Spelet laddas direkt in på sidan (inte i en iframe, som visaren blockerar).
+// Tillbaka-knappen laddar om sidan, så hallen syns igen.
+const BACK=`<button id="hall-back" style="position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:2147483647;font:600 15px Rubik,system-ui,sans-serif;min-height:44px;padding:0 16px;border:0;border-radius:12px;background:#2a1838;color:#fff4d6;cursor:pointer;box-shadow:0 4px 14px #0006">Tillbaka till hallen</button>
+<script>{const go=()=>{try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}location.reload()};
+document.getElementById('hall-back').onclick=go;addEventListener('keydown',e=>{if(e.key==='Escape')go()})}<\/script>`;
+let busy=false;
+async function open(id){
+ const g=games.find(x=>x.id===id);if(!g||busy)return;busy=true;
+ grid.setAttribute('aria-busy','true');document.body.style.cursor='progress';
+ try{
+  const r=await fetch(g.src);if(!r.ok)throw new Error(r.status);
+  let html=await r.text();
+  html=html.includes('</body>')?html.replace(/<\/body>(?![\s\S]*<\/body>)/,BACK+'</body>'):html+BACK;
+  document.open();document.write(html);document.close();
+ }catch(e){
+  location.href=g.src;
+ }
+}
+grid.onclick=e=>{const b=e.target.closest('.cart');if(b)open(b.dataset.id)};
+// Ingen #länk används längre: en gammal #skidspel i adressen fick sidan att hoppa in i skidspelet när den laddades om.
+try{if(location.hash)history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+}
+</script>
+</body>
+</html>
