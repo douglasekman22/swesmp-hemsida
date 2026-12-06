@@ -12,7 +12,7 @@
    Byt en färg här så ändras den överallt på sidan. */
 :root {
   --bakgrund: #12161f;
-  --kort: #1c2230;
+  --kort: rgba(28, 34, 48, 0.92);  /* nästan genomskinlig så bilden anas */
   --kant: #2c3446;
   --text: #e8ecf3;
   --text-svag: #9aa4b8;
@@ -34,6 +34,22 @@ body {
   line-height: 1.6;
 }
 
+/* ---------- BAKGRUNDSBILD ----------
+   Bilden ligger i mappen bilder/. Vill du byta bild: lägg en ny
+   bild i bilder/ och ändra filnamnet i url(...) nedan.
+   Den mörka färgen (linear-gradient) ligger OVANPÅ bilden så att
+   texten blir lätt att läsa. Vill du se mer av bilden: sänk 0.65
+   och 0.88 (t.ex. till 0.5 och 0.75). Högre siffra = mörkare. */
+body::before {
+  content: "";
+  position: fixed;   /* bilden står still när man scrollar */
+  inset: 0;          /* täcker hela fönstret */
+  z-index: -1;       /* lägger sig bakom allt innehåll */
+  background:
+    linear-gradient(rgba(18, 22, 31, 0.65), rgba(18, 22, 31, 0.88)),
+    url("bilder/start-spawn.jpg") center / cover no-repeat;
+}
+
 h1, h2 {
   font-family: "Press Start 2P", monospace;  /* pixliga rubriker */
   font-weight: normal;
@@ -52,7 +68,7 @@ code {
   text-align: center;
   padding: 4rem 1rem 3rem;
   /* En gradient: grönt ljus som tonar ut mot bakgrunden */
-  background: radial-gradient(ellipse at top, #1f3d26 0%, var(--bakgrund) 70%);
+  background: radial-gradient(ellipse at top, rgba(31, 61, 38, 0.6) 0%, transparent 70%);
 }
 
 .server-ikon {
