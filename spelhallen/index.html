@@ -8,10 +8,10 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800&display=swap">
 <style>
 /* VOICE: lekfull spelhall, snabb att förstå, inga onödiga ord
-   IDEA: en arkadhall med spelkassetter på hyllan, man stoppar in en och spelar
-   PICTURE: stora spelkassetter med egna ritade bilder; spelet tar över hela skärmen
+   IDEA: en arkadhall där varje spel är ett kort, man klickar och spelar
+   PICTURE: stora spelkort med skärmbilder från spelen; spelet tar över hela skärmen
    COLOUR and TYPE: varmt gult golv, djup aubergine som konsol, röd accent; Rubik 800 + Rubik
-   LAYOUT: kort titelrad, kassetter i rutnät, spelet i helskärm med en stäng-knapp */
+   LAYOUT: kort titelrad, spelkort i rutnät, spelet i helskärm med en stäng-knapp */
 :root{color-scheme:light dark;--bg:light-dark(#ffd23f,#2a1838);--ink:light-dark(#2a1838,#fff4d6);--box:light-dark(#2a1838,#1a0f24);--acc:#ff3b5c;--card:light-dark(#fff8e1,#3a2550)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -39,7 +39,7 @@ h1 span{display:inline-block;transform:rotate(-3deg)}
 </head>
 <body>
 <main class="band">
-<header><h1><span>Spelhallen</span></h1><p class="sub">Välj en kassett och spela.</p></header>
+<header><h1><span>Spelhallen</span></h1><p class="sub">Välj ett spel och kör.</p></header>
 <div class="grid" id="grid"></div>
 <p class="foot">Varje spel sparar sina egna rekord i den här webbläsaren. Tryck Esc eller ”Tillbaka till hallen” för att lämna ett spel. · <a href="../" style="color:inherit">Till swesmp.net</a></p>
 </main>
