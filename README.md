@@ -22,7 +22,6 @@ Hemsidan för Minecraft-servern SweSMP. Den ligger live på https://www.swesmp.n
 
 - Byt färgerna i början av `style.css`.
 - Lägg till en regel i `index.html`.
-- Lägg till Discord-sektionen (den finns redan, bortkommenterad, i `index.html`).
 - Gör en ny sida, till exempel `bilder.html`, med skärmdumpar från servern, och länka till den.
 - Skriv `console.log(data)` i script.js och titta i Console (F12) vad mer servern berättar.
 
