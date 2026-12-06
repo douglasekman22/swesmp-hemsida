@@ -47,11 +47,41 @@ html,body{margin:0;height:100%;overflow:hidden;background:#cfe0ef;font-family:Fr
 .pad button.j{width:84px;height:84px;background:var(--red);color:#fff;font-size:18px}
 .pad button.on{background:var(--sun)}
 @media (pointer:coarse){.pad{display:flex}.help{display:none}}
+/* Lobbyn */
+#game.lobbyOn .hud,#game.lobbyOn .help,#game.lobbyOn .pad{display:none}
+.ov.lobby{place-items:center start;padding:16px clamp(16px,4vw,48px);background:linear-gradient(90deg,rgba(14,35,64,.42),rgba(14,35,64,0) 58%)}
+.panel{background:rgba(255,255,255,.93);backdrop-filter:blur(10px);border-radius:24px;padding:22px 22px 18px;width:min(420px,100%);max-height:calc(100vh - 32px);overflow:auto;box-shadow:0 30px 80px rgba(14,35,64,.35);border-bottom:8px solid var(--red)}
+.panel h1{font-size:clamp(30px,4.6vw,42px);line-height:1.02;margin:0 0 4px;font-weight:700}
+.panel h1 em{font-style:normal;color:var(--red)}
+.panel .lead{margin:0;font-size:16px;opacity:.8}
+.panel h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;font-weight:600;opacity:.6;margin:18px 0 6px}
+.opt{display:grid;grid-template-columns:62px 1fr;align-items:center;gap:8px;margin:7px 0}
+.opt>span{font-weight:600;font-size:15px}
+.opt.off{opacity:.35;pointer-events:none}
+.sw{display:flex;flex-wrap:wrap;gap:6px}
+.sw button{width:31px;height:31px;border-radius:50%;border:2px solid rgba(14,35,64,.2);cursor:pointer;padding:0;box-shadow:inset 0 -6px 10px rgba(0,0,0,.18)}
+.sw button[aria-checked=true]{outline:3px solid var(--ink);outline-offset:2px}
+.sw button:focus-visible,.seg button:focus-visible,.track:focus-visible,.ghost:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.seg{display:flex;gap:6px}
+.seg button{flex:1;font:600 15px Fredoka,system-ui,sans-serif;border:2px solid #c9d8e8;background:#fff;border-radius:10px;min-height:38px;cursor:pointer;color:var(--ink)}
+.seg button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.tracks{display:grid;gap:8px}
+.track{display:flex;gap:12px;align-items:center;text-align:left;border:2px solid #c9d8e8;background:#fff;border-radius:14px;padding:8px;font:inherit;color:inherit;cursor:pointer;width:100%}
+.track[aria-pressed=true]{border-color:var(--red);box-shadow:0 0 0 2px var(--red) inset}
+.track:disabled{opacity:.55;cursor:default}
+.track i{width:60px;height:42px;border-radius:9px;flex:none;position:relative;overflow:hidden}
+.track i::after{content:"";position:absolute;left:-10%;right:-10%;bottom:-30%;height:75%;background:inherit;clip-path:polygon(0 60%,25% 20%,45% 50%,70% 5%,100% 55%,100% 100%,0 100%);filter:brightness(1.6) saturate(.4)}
+.track b{display:block;font-size:16px}.track small{font-size:13px;opacity:.7}
+#go{width:100%;margin-top:16px}
+.ghost{display:block;margin:12px auto 0;font:600 16px Fredoka,system-ui,sans-serif;background:none;border:0;color:var(--ink);text-decoration:underline;cursor:pointer;min-height:44px;padding:0 12px}
+.ctl{margin-top:12px;font-size:14px}.ctl summary{cursor:pointer;font-weight:600;min-height:32px}
+.ctl .keys{margin:8px 0 0;font-size:14px}
+@media (max-width:700px){.ov.lobby{place-items:end center;background:linear-gradient(0deg,rgba(14,35,64,.42),rgba(14,35,64,0) 62%)}.panel{max-height:60vh;padding:16px}}
 @media (max-width:600px){.chip b{font-size:20px}.chip{padding:6px 10px}.pad button{width:54px;height:54px}.pad button.j{width:72px;height:72px}}
 </style>
 </head>
 <body>
-<div id="game">
+<div id="game" class="lobbyOn">
   <canvas id="c"></canvas>
   <div style="position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 55%,transparent 55%,rgba(14,35,64,.38))"></div>
   <div class="hud">
@@ -65,23 +95,37 @@ html,body{margin:0;height:100%;overflow:hidden;background:#cfe0ef;font-family:Fr
     </div>
   </div>
   <div id="trick"></div>
-  <div class="help">← → svänga · ↑ fart · ↓ broms · Mellanslag hoppa · I luften: ← → snurra, ↑ ↓ volt, Shift grab</div>
+  <div class="help">← → svänga · ↑ fart · ↓ broms · Mellanslag hoppa · I luften: ← → snurra, ↑ ↓ volt, Shift/Ctrl grab (båda = dubbel)</div>
   <div class="pad">
     <div><button data-k="left">◀</button><button data-k="right">▶</button></div>
-    <div><button data-k="down">▼</button><button data-k="up">▲</button><button data-k="grab">G</button><button class="j" data-k="jump">HOPP</button></div>
+    <div><button data-k="down">▼</button><button data-k="up">▲</button><button data-k="grab">GV</button><button data-k="grabR">GH</button><button class="j" data-k="jump">HOPP</button></div>
   </div>
-  <div id="start" class="ov">
-    <div class="card">
+  <!-- Lobbyn: välj utrustning och bana, åkaren syns i 3D bredvid -->
+  <div id="start" class="ov lobby">
+    <div class="panel">
       <h1>Dogges <em>Skidspel</em></h1>
-      <p>Åk nerför berget, hoppa på hopp, glid på rails och plocka stjärnor. Landa rakt, annars vurpar Dogge!</p>
-      <div class="keys">
-        <kbd>← →</kbd><span>Svänga (i luften: snurra)</span>
-        <kbd>↑</kbd><span>Mer fart (i luften: frontflip)</span>
-        <kbd>↓</kbd><span>Bromsa (i luften: backflip)</span>
-        <kbd>Mellanslag</kbd><span>Hoppa</span>
-        <kbd>Shift</kbd><span>Grab i luften</span>
-      </div>
+      <p class="lead">Fixa din stil och välj backe.</p>
+      <h2>Utrustning</h2>
+      <div class="opt" data-part="jacket"><span>Jacka</span><div class="sw"></div></div>
+      <div class="opt" data-part="pants"><span>Byxor</span><div class="sw"></div></div>
+      <div class="opt" data-part="boots"><span>Pjäxor</span><div class="sw"></div></div>
+      <div class="opt"><span>Huvud</span><div class="seg" id="headSeg"><button type="button" data-head="hood">Luva</button><button type="button" data-head="helmet">Hjälm</button></div></div>
+      <div class="opt" data-part="helmet"><span>Hjälm</span><div class="sw"></div></div>
+      <div class="opt" data-part="goggles"><span>Goggles</span><div class="sw"></div></div>
+      <h2>Bana</h2>
+      <div class="tracks" id="tracks"></div>
       <button class="big" id="go">Starta åket</button>
+      <details class="ctl"><summary>Kontroller</summary>
+        <div class="keys">
+          <kbd>← →</kbd><span>Svänga (i luften: snurra)</span>
+          <kbd>↑</kbd><span>Mer fart (i luften: frontflip)</span>
+          <kbd>↓</kbd><span>Bromsa (i luften: backflip)</span>
+          <kbd>Mellanslag</kbd><span>Hoppa</span>
+          <kbd>Shift</kbd><span>Grab med vänster hand</span>
+          <kbd>Ctrl</kbd><span>Grab med höger hand</span>
+          <kbd>Shift + Ctrl</kbd><span>Dubbel-grab</span>
+        </div>
+      </details>
     </div>
   </div>
   <div id="over" class="ov hide">
@@ -89,6 +133,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#cfe0ef;font-family:Fr
       <h1 id="why">Aj då!</h1>
       <div class="stats"><div>Poäng<b id="fs">0</b></div><div>Stjärnor<b id="fb">0</b></div><div>Rekord<b id="fr">0</b></div></div>
       <button class="big" id="again">Åk igen</button>
+      <button class="ghost" id="toLobby">Till lobbyn</button>
     </div>
   </div>
 </div>
@@ -204,48 +249,58 @@ const legs=[-1,1].map(s=>{const x=s*.17,sk=G();sk.position.x=x;d.add(sk);
  add(cuff,CYL(.104,.104,.05),bootD,0,.29,0).scale.z=1.15;
  return{s,sk,skiG,cuff,A0:new V3(x,ANK,.02),A:new V3(x,ANK,.02),H:new V3(),K:new V3(),
   // Baggy byxor: vida nertill så att de täcker pjäxskaftet
-  shin:limb(.155,.14,pants),thigh:limb(.145,.165,pants),knee:add(d,SPH(.145),pants)}});
+  shin:limb(.19,.165,pants),thigh:limb(.17,.195,pants),knee:add(d,SPH(.172),pants)}});
 
 // Höft, överkropp och huvud
-const pel=G();d.add(pel);const hips=add(pel,SPH(.22),pants);hips.scale.set(1.38,.85,1.05);
+const pel=G();d.add(pel);const hips=add(pel,SPH(.24),pants);hips.scale.set(1.45,.88,1.12);
 const tor=G();pel.add(tor);
-// Pösig anorak som går ner över höften
-const body=add(tor,CYL(.25,.265,.74),jacket,0,.25,0);body.scale.z=.82;
-const shoulders=add(tor,SPH(.255),jacket,0,.6,0);shoulders.scale.set(1.14,.5,.84);
-const hem=add(tor,CYL(.268,.268,.06),jacketD,0,-.1,0);hem.scale.z=.83;
+// Extra pösig anorak som går ner över höften
+const body=add(tor,CYL(.285,.31,.78),jacket,0,.23,0);body.scale.z=.84;
+const shoulders=add(tor,SPH(.29),jacket,0,.6,0);shoulders.scale.set(1.14,.48,.85);
+const bottom=add(tor,SPH(.305),jacket,0,-.15,0);bottom.scale.set(1.02,.42,.86); // rundad nederkant
 // Vit passpoal runt bröst och rygg
-const pipe=add(tor,CYL(.256,.256,.014,true),white,0,.52,0);pipe.scale.z=.835;
-bx(tor,jacketD,.022,.26,.02,0,.48,.215);                       // halv dragkedja
-bx(tor,white,.07,.03,.012,-.11,.44,.212);bx(tor,red,.03,.03,.014,-.06,.44,.212); // liten logga
-bx(tor,jacketD,.28,.13,.02,0,.1,.222);                          // magficka
-add(tor,CYL(.13,.15,.12),jacket,0,.69,0);
-for(const x of[-.05,.05])add(tor,new THREE.CylinderGeometry(.006,.006,.16,6),white,x,.62,.215); // snören i luvan
+const pipe=add(tor,CYL(.293,.293,.014,true),white,0,.52,0);pipe.scale.z=.85;
+const FZ=.252; // framsidan av jackan
+bx(tor,jacketD,.022,.26,.02,0,.48,FZ);                       // halv dragkedja
+bx(tor,white,.07,.03,.012,-.12,.44,FZ-.004);bx(tor,red,.03,.03,.014,-.07,.44,FZ-.004); // liten logga
+bx(tor,jacketD,.3,.14,.02,0,.08,FZ+.01);                      // magficka
+add(tor,CYL(.14,.17,.12),jacket,0,.7,0);
+for(const x of[-.05,.05])add(tor,new THREE.CylinderGeometry(.006,.006,.16,6),white,x,.63,.24); // snören i luvan
 // Huvud: svart mask, stora svarta glasögon och luvan uppe
 const hd=G();hd.position.set(0,.85,.02);tor.add(hd);
 const face=add(hd,SPH(.145),mask);face.scale.set(.95,1.05,1);
-add(hd,CYL(.162,.162,.11,true,-1.25,2.5),gog,0,.03,0);
-add(hd,CYL(.166,.166,.125,true,-1.3,.12),gogF,0,.03,0);add(hd,CYL(.166,.166,.125,true,1.18,.12),gogF,0,.03,0);
+const gogG=G();gogG.position.y=.03;hd.add(gogG);
+add(gogG,CYL(.162,.162,.11,true,-1.25,2.5),gog);
+add(gogG,CYL(.166,.166,.125,true,-1.3,.12),gogF);add(gogG,CYL(.166,.166,.125,true,1.18,.12),gogF);
 // Luvan: en klot med en öppning framåt för ansiktet
-add(hd,new THREE.SphereGeometry(.205,24,16,Math.PI/2+.85,Math.PI*2-1.7,0,Math.PI*.82),hoodM,0,.02,-.03);
-add(hd,new THREE.TorusGeometry(.17,.025,8,20,Math.PI*1.2).rotateZ(-Math.PI*.1),jacket,0,.03,.1);
+const hoodG=G();hd.add(hoodG);
+add(hoodG,new THREE.SphereGeometry(.205,24,16,Math.PI/2+.85,Math.PI*2-1.7,0,Math.PI*.82),hoodM,0,.02,-.03);
+add(hoodG,new THREE.TorusGeometry(.17,.025,8,20,Math.PI*1.2).rotateZ(-Math.PI*.1),jacket,0,.03,.1);
+// Hjälm (i stället för luvan): då ligger luvan nere bakom nacken
+const helmM=mk(0x111111,{roughness:.25,metalness:.3});
+const helmG=G();hd.add(helmG);
+add(helmG,new THREE.SphereGeometry(.2,26,16,0,Math.PI*2,0,Math.PI*.5),helmM,0,.035,-.01);
+const brim=add(helmG,CYL(.2,.2,.03,true),helmM,0,.03,-.01);
+const hoodDown=add(tor,SPH(.17),jacket,0,.7,-.17);hoodDown.scale.set(1.2,.55,.7);
 
 // Armar och stavar
 const UPPER=.3,FORE=.29,POLE=1.2;
-const SHX=.28;
-const arms=[-1,1].map(s=>{add(tor,SPH(.115),jacket,s*SHX,.6,0);
+const SHX=.31;
+const arms=[-1,1].map(s=>{add(tor,SPH(.135),jacket,s*SHX,.6,0);
  const basket=add(d,new THREE.TorusGeometry(.065,.012,6,16).rotateX(Math.PI/2),glove);
  const hand=add(d,SPH(.095),glove);hand.scale.set(.95,.9,1.15); // stora vantar
  return{s,S:new V3(),E:new V3(),Hd:new V3(s*.4,1.1,.35),Pd:new V3(0,-.7,-.7),
-  up:limb(.1,.115,jacket),fo:limb(.088,.1,jacket),elb:add(d,SPH(.1),jacket),hand,
+  up:limb(.12,.135,jacket),fo:limb(.105,.12,jacket),elb:add(d,SPH(.12),jacket),hand,
   pipeU:limb(.009,.009,white),pipeF:limb(.009,.009,white),
   pole:limb(.016,.016,poleM),grip:limb(.03,.03,glove),basket}});
 
 const st={c:.3,cv:0,sw:0},pole=new V3(),hT=new V3(),pT=new V3(),end=new V3(),Sl=new V3(),g1=new V3(),g2=new V3(),elbPole=new V3();
 const clamp01=v=>Math.max(0,Math.min(1,v));
 function pose(dt,t){
- const grab=P.air&&keys.grab&&P.grabT>0;
+ // Grab: Shift = vänster hand (s=+1), Ctrl = höger hand (s=-1), båda = dubbel-grab
+ const gL=P.air&&keys.grab&&P.grabT>0,gR=P.air&&keys.grabR&&P.grabT>0,grab=gL||gR;
  // Avslappnad "steeze"-hållning: står ganska rakt och böjer mest i svängar, hopp och landningar
- let tg=P.dead?.5:P.air?(grab?1.05:.58):P.grind?.38:keys.up?.82:keys.down?.5:.2;
+ let tg=P.dead?.5:P.air?(grab?.95:.58):P.grind?.38:keys.up?.82:keys.down?.5:.2;
  tg+=Math.min(.25,Math.abs(P.lean)*.7); // djupare knän i svängen
  if(state!=='play')tg=.2+Math.sin(t*1.6)*.05;
  // Fjäder: mjuk men lite studsig
@@ -254,7 +309,7 @@ function pose(dt,t){
  const c=st.c,sw=st.sw/.35,tuck=clamp01((c-.6)/.3)*(P.air?0:1);
  const ph=1.27-c*.5,zh=-.05-c*.2,px=sw*.13;
  pel.position.set(px,ph,zh);pel.rotation.z=sw*.1;
- tor.rotation.x=.08+c*.6+tuck*.1;tor.rotation.z=-sw*.2;tor.rotation.y=-sw*.18; // överkroppen vänds lite mot backen
+ tor.rotation.x=.08+c*.5+tuck*.15;tor.rotation.z=-sw*.2;tor.rotation.y=-sw*.18; // överkroppen vänds lite mot backen
  hd.rotation.x=-tor.rotation.x*.85+.04+Math.sin(t*2.2)*.025;hd.rotation.y=sw*.3;
  // Benen: knäna pekar framåt och in i svängen
  pole.set(sw*.7,0,1);
@@ -271,16 +326,16 @@ function pose(dt,t){
  for(const a of arms){Sl.set(a.s*SHX,.6,0);tor.localToWorld(Sl);d.worldToLocal(Sl);a.S.copy(Sl);
   const sway=Math.sin(t*3+a.s)*.03;
   if(P.dead){hT.set(a.s*(.45+Math.sin(t*10+a.s)*.25*fl),ph+.25+Math.cos(t*12+a.s*2)*.4*fl,zh+.15+Math.sin(t*7+a.s)*.4*fl);pT.set(0,-1,0)}
-  else if(grab&&a.s>0){hT.set(.17,.32,.42);pT.set(.2,-.2,-1)}
-  else if(grab){hT.set(-.55,ph+.45,zh+.1);pT.set(-.4,-.3,-1)}
+  else if(grab&&(a.s>0?gL:gR)){hT.set(a.s*.17,.34,.42);pT.set(a.s*.2,-.2,-1)}   // handen tar tag i sin skida
+  else if(grab){hT.set(a.s*.58,ph+.45,zh+.1);pT.set(a.s*.4,-.3,-1)}            // andra armen ut för stil
   else if(P.air){hT.set(a.s*.52,ph+.14,zh+.24);pT.set(a.s*.3,-.5,-.9)}   // armarna lugnt ut, stavarna bakåt
   else{hT.set(a.s*(.44-tuck*.28),ph+.02+tuck*.32+sway,zh+.36+tuck*.2);pT.set(a.s*(.2-tuck*.12),-1+tuck*.75,-.65-tuck*.45)}
   a.Hd.lerp(hT,Math.min(1,dt*12));a.Pd.lerp(pT.normalize(),Math.min(1,dt*10));
   ik(a.S,a.Hd,UPPER,FORE,elbPole.set(a.s,-.4,-.6).normalize(),a.E);
   place(a.up,a.S,a.E);place(a.fo,a.E,a.Hd);a.elb.position.copy(a.E);a.hand.position.copy(a.Hd);
   // Vit passpoal längs armens utsida
-  g1.set(a.s*.1,.05,0).add(a.S);g2.set(a.s*.09,.05,0).add(a.E);place(a.pipeU,g1,g2);
-  g1.set(a.s*.08,.045,0).add(a.Hd);place(a.pipeF,g2,g1);
+  g1.set(a.s*.12,.06,0).add(a.S);g2.set(a.s*.11,.06,0).add(a.E);place(a.pipeU,g1,g2);
+  g1.set(a.s*.095,.055,0).add(a.Hd);place(a.pipeF,g2,g1);
   end.copy(a.Hd).addScaledVector(a.Pd.normalize(),POLE);place(a.pole,a.Hd,end);
   place(a.grip,g1.copy(a.Hd).addScaledVector(a.Pd,-.06),g2.copy(a.Hd).addScaledVector(a.Pd,.12));
   a.basket.position.copy(a.Hd).addScaledVector(a.Pd,POLE-.1);a.basket.quaternion.setFromUnitVectors(UP,a.Pd)}}
@@ -314,7 +369,14 @@ function update(dt){for(const b of debris){const o=b.o;
 function reset(){for(const b of debris)scene.remove(b.o);debris.length=0;
  for(const L of legs)L.skiG.visible=true;for(const a of arms)a.pole.visible=a.grip.visible=a.basket.visible=true;
  st.c=.22;st.cv=0}
-shade(d);return{d,pose,land,pop,crash,update,reset}})();
+// Utseende från lobbyn: färger på kläder, pjäxor, hjälm och glasögon
+function setLook(L){const dark=(m,hex,k)=>m.color.setHex(hex).multiplyScalar(k);
+ jacket.color.setHex(L.jacket);hoodM.color.setHex(L.jacket);dark(jacketD,L.jacket,.55);
+ pants.color.setHex(L.pants);boot.color.setHex(L.boots);dark(bootD,L.boots,.45);
+ const helmet=L.head==='helmet';helmG.visible=helmet;hoodDown.visible=helmet;hoodG.visible=!helmet;
+ helmM.color.setHex(L.helmet);gogG.scale.setScalar(helmet?1.3:1);gogG.position.z=helmet?-.005:0;
+ gog.color.setHex(L.goggles);gog.emissive.setHex(L.goggles).multiplyScalar(.18)}
+shade(d);return{d,pose,land,pop,crash,update,reset,setLook}})();
 const rig=G(),slopeG=G(),headG=G(),leanG=G(),trickG=G();
 scene.add(rig);rig.add(slopeG);slopeG.rotation.x=A;slopeG.add(headG);headG.add(leanG);leanG.add(trickG);
 trickG.position.y=.8;skier.d.position.y=-.8;trickG.add(skier.d);
@@ -386,7 +448,7 @@ const keys={};
 function rampAt(x,z){let h=0,s=0;for(const r of ramps){if(Math.abs(x-r.x)<r.w/2&&z>=r.z&&z<=r.z+r.L){const v=(z-r.z)/r.L*r.H;if(v>h){h=v;s=r.H/r.L}}}return{h,s}}
 const pop=(()=>{const el=$('trick');return(t,sub)=>{el.innerHTML='';el.append(t);if(sub){const s=document.createElement('span');s.textContent=sub;el.append(s)}el.classList.remove('show');void el.offsetWidth;el.classList.add('show')}})();
 function award(names,pts){if(!pts)return;if(comboT>0)combo=Math.min(combo+1,9);else combo=1;comboT=5;const total=pts*combo;P.pts+=total;pop(names.join(' + '),'+'+total+(combo>1?'  (x'+combo+')':''))}
-function takeoff(vh){skier.pop();P.air=true;P.vh=vh;P.spin0=P.spin;P.flip=0;P.grabT=0;P.airT=0;P.grind=null}
+function takeoff(vh){skier.pop();P.air=true;P.vh=vh;P.spin0=P.spin;P.flip=0;P.grabT=0;P.grab2T=0;P.airT=0;P.grind=null}
 function jump(){if(state!=='play'||P.dead)return;if(P.grind){endGrind();takeoff(7.5)}else if(!P.air)takeoff(7.5)}
 function crash(why){if(P.dead)return;P.dead=1;P.why=why;combo=1;comboT=0;
 // Hur hård kraschen blir (e, ungefär 0.1–1.2) beror på farten och hur hårt han föll ner.
@@ -407,7 +469,8 @@ P.spin=Math.round(P.spin/Math.PI)*Math.PI;P.spin=Math.atan2(Math.sin(P.spin),Mat
 const n=[];let p=0;
 if(fl){n.push((Math.abs(fl)>1?Math.abs(fl)+'x ':'')+(fl>0?'Frontflip':'Backflip'));p+=Math.abs(fl)*600}
 if(half){n.push(String(Math.abs(half)*180));p+=Math.abs(half)*160}
-if(P.grabT>.3){n.push('Grab');p+=Math.round(P.grabT*220)}
+if(P.grab2T>.3){n.push('Dubbel-grab');p+=Math.round(P.grabT*220+P.grab2T*260)}
+else if(P.grabT>.3){n.push('Grab');p+=Math.round(P.grabT*220)}
 if(P.airT>1.4&&p){p+=Math.round(P.airT*50)}
 if(p&&Math.abs(Math.round(P.spin/Math.PI))%2===1)n.push('switch');
 award(n,p);emit(P.x,-S*P.z+.1,P.z,26,0,2,P.v*.5)}
@@ -444,7 +507,7 @@ P.rampPrev=ra.h;
 if((Math.abs(turn)&&P.v>8)||(k.down&&P.v>3)){const s=Math.sin(P.head+Math.PI/2*-turn);emit(P.x,gy+.1,P.z,2,-Math.cos(P.head)*turn*4,1,P.v*.35)}
 for(const r of rails)if(!P.grind&&P.z>r.z0+1.2&&P.z<r.z1&&Math.abs(P.x-r.x)<.35&&P.h<.9)crash('Dogge krockade med railen!')}
 else{P.vh-=18*dt;P.h+=P.vh*dt;P.airT+=dt;P.x+=Math.sin(P.head)*P.v*dt;P.z+=Math.cos(P.head)*P.v*dt;P.v=Math.max(0,P.v-0.004*P.v*P.v*dt);
-P.spin+=turn*7*dt;P.flip+=((k.up?1:0)-(k.down?1:0))*6.2*dt;if(k.grab)P.grabT+=dt;P.lean*=Math.pow(.05,dt);
+P.spin+=turn*7*dt;P.flip+=((k.up?1:0)-(k.down?1:0))*6.2*dt;if(k.grab||k.grabR)P.grabT+=dt;if(k.grab&&k.grabR)P.grab2T+=dt;P.lean*=Math.pow(.05,dt);
 const ra=rampAt(P.x,P.z);
 const gr=P.vh<0&&rails.find(r=>P.z>=r.z0&&P.z<r.z1-.5&&Math.abs(P.x-r.x)<.65&&P.h<1.5&&P.h>.75);
 if(gr){const eS=Math.abs(P.spin-Math.round(P.spin/Math.PI)*Math.PI);if(eS>.8||Math.abs(P.flip)>.9)crash('Dogge halkade av railen!');else{land();if(!P.dead){P.grind={r:gr,t:0}}}}
@@ -464,11 +527,13 @@ function render(dt){tAll+=dt;const wy=-S*P.z+P.h;
 rig.position.set(P.x,-S*P.z+P.h,P.z);headG.rotation.y=P.head;leanG.rotation.z=P.lean;
 if(!P.dead){trickG.rotation.y=P.spin;trickG.rotation.x=P.flip;trickG.rotation.z=0}
 skier.pose(dt,tAll);skier.update(dt);
-const tgt=P.grind?0:P.head*.7;camH+=(tgt-camH)*Math.min(1,dt*3);
-const back=8.8,up=3.4,cp=new V3(P.x-Math.sin(camH)*back,-S*P.z+Math.max(0,P.h*.6)+up+S*back*Math.cos(camH),P.z-Math.cos(camH)*back);
-cam.position.lerp(cp,Math.min(1,dt*7));if(cam.position.distanceTo(cp)>30)cam.position.copy(cp);
+// I lobbyn står kameran framför åkaren och glider sakta fram och tillbaka
+const lob=state==='start';
+if(lob)camH=Math.PI+.6+Math.sin(tAll*.25)*.4;else{const tgt=P.grind?0:P.head*.7;camH+=(tgt-camH)*Math.min(1,dt*3)}
+const back=lob?(innerWidth<=700?7.5:4.3):8.8,up=lob?(innerWidth<=700?2.4:1.75):3.4,cp=new V3(P.x-Math.sin(camH)*back,-S*P.z+Math.max(0,P.h*.6)+up+S*back*Math.cos(camH),P.z-Math.cos(camH)*back);
+cam.position.lerp(cp,Math.min(1,dt*(lob?4:7)));if(cam.position.distanceTo(cp)>30)cam.position.copy(cp);
 if(shake>0){shake-=dt;cam.position.x+=(Math.random()-.5)*shake;cam.position.y+=(Math.random()-.5)*shake}
-cam.lookAt(P.x+Math.sin(camH)*5,wy+.8-S*5,P.z+Math.cos(camH)*5);
+if(lob)cam.lookAt(P.x,wy+1.05,P.z);else cam.lookAt(P.x+Math.sin(camH)*5,wy+.8-S*5,P.z+Math.cos(camH)*5);
 const fov=60+Math.min(22,P.v*.45);if(Math.abs(cam.fov-fov)>.05){cam.fov+=(fov-cam.fov)*Math.min(1,dt*3);cam.updateProjectionMatrix()}
 sun.position.set(P.x-25,-S*P.z+70,P.z+55);sun.target.position.set(P.x,-S*P.z,P.z+8);
 const gz=Math.round(P.z/(TILE*CA))*TILE*CA,gx=Math.round(P.x/TILE)*TILE,off=Math.round(170/(TILE*CA))*TILE*CA;
@@ -486,16 +551,58 @@ let last=performance.now(),hudT=0;
 function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;
 if(state==='play'){step(dt);addTracks();while(nextZ<P.z+330)row(nextZ);cull();
 hudT-=dt;if(hudT<=0){hudT=.1;$('score').textContent=score();$('spd').textContent=Math.round(P.v*3.6);$('combo').textContent='x'+combo}}
-else if(state==='start'){P.v=12;P.z+=dt*5;P.head=Math.sin(now/1500)*.4;P.x+=Math.sin(P.head)*dt*5;P.lean=-Math.cos(now/1500)*.2;while(nextZ<P.z+330)row(nextZ);cull()}
+else if(state==='start'){P.v=0;P.head=0;P.lean=0;while(nextZ<P.z+330)row(nextZ);cull()}
 render(dt);requestAnimationFrame(loop)}
-function resize(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+// I lobbyn flyttas bilden så att åkaren syns bredvid panelen (till höger, eller ovanför på mobil)
+function resize(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;
+ if(state==='start'){if(w>700)cam.setViewOffset(w,h,-w*.2,0,w,h);else cam.setViewOffset(w,h,0,h*.26,w,h)}else cam.clearViewOffset();
+ cam.updateProjectionMatrix()}
 addEventListener('resize',resize);resize();
-function begin(){reset();trickG.rotation.set(0,0,0);state='play';$('start').classList.add('hide');$('over').classList.add('hide')}
-$('go').onclick=begin;$('again').onclick=begin;
-const map={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ShiftLeft:'grab',ShiftRight:'grab',KeyG:'grab'};
+function begin(){reset();trickG.rotation.set(0,0,0);state='play';$('start').classList.add('hide');$('over').classList.add('hide');$('game').classList.remove('lobbyOn');resize()}
+function toLobby(){state='start';reset();$('over').classList.add('hide');$('start').classList.remove('hide');$('game').classList.add('lobbyOn');resize();$('go').focus()}
+$('go').onclick=begin;$('again').onclick=begin;$('toLobby').onclick=toLobby;
+
+// ===== Lobbyn: färger och banor =====
+const LOOKS={
+ jacket:[['Svart',0x17181c],['Vit',0xe6e7ea],['Röd',0xc8202f],['Skogsgrön',0x2f4a35],['Marinblå',0x1b2a4a],['Orange',0xe86a1c],['Lila',0x5b3a8c],['Sand',0xc9b48f]],
+ pants:[['Svart',0x111215],['Grå',0x5c6470],['Sand',0xb9a582],['Marinblå',0x1b2a4a],['Oliv',0x4f5a2e],['Vit',0xdcdde0],['Röd',0xb31d2a]],
+ boots:[['Mörkblå',0x22375e],['Svart',0x16171a],['Vit',0xeef1f4],['Röd',0xc8202f],['Gul',0xf2c230],['Grön',0x2e7d4f]],
+ helmet:[['Svart',0x121212],['Vit',0xf1f1f1],['Röd',0xc8202f],['Grå',0x6b7280],['Blå',0x1d4ed8],['Rosa',0xe0609a]],
+ goggles:[['Svart',0x0b0d12],['Orange',0xff8a1f],['Blå',0x2b7cff],['Lila',0x8b5cf6],['Guld',0xd4a017],['Grön',0x22c55e]]};
+// Banor: fler läggs till här senare (ready:true när de är klara)
+const TRACKS=[
+ {id:'dogge',name:'Dogges berg',desc:'Granskog, hopp, rails och stjärnor',ready:true,bg:'linear-gradient(#5f9ee0,#cfe2f5)'},
+ {id:'natt',name:'Nattbacken',desc:'Kommer snart',ready:false,bg:'linear-gradient(#0e1a3a,#3b4f86)'},
+ {id:'park',name:'Snowparken',desc:'Kommer snart',ready:false,bg:'linear-gradient(#f59e5b,#ffe3c2)'}];
+const look={jacket:0x17181c,pants:0x111215,boots:0x22375e,head:'hood',helmet:0x121212,goggles:0x0b0d12,track:'dogge'};
+try{Object.assign(look,JSON.parse(localStorage.getItem('dogge-look')||'{}'))}catch(e){}
+if(!TRACKS.some(t=>t.id===look.track&&t.ready))look.track='dogge';
+const saveLook=()=>{try{localStorage.setItem('dogge-look',JSON.stringify(look))}catch(e){}};
+const hexStr=n=>'#'+(n>>>0).toString(16).padStart(6,'0');
+function refreshLobby(){
+ for(const b of document.querySelectorAll('.sw button'))b.setAttribute('aria-checked',String(look[b.dataset.part]===+b.dataset.c));
+ for(const b of document.querySelectorAll('#headSeg button'))b.setAttribute('aria-pressed',String(look.head===b.dataset.head));
+ document.querySelector('.opt[data-part=helmet]').classList.toggle('off',look.head!=='helmet');
+ for(const b of document.querySelectorAll('.track'))b.setAttribute('aria-pressed',String(look.track===b.dataset.id));
+ skier.setLook(look)}
+function pick(k,v){look[k]=v;saveLook();refreshLobby()}
+for(const row of document.querySelectorAll('.opt[data-part]')){const part=row.dataset.part,sw=row.querySelector('.sw');
+ sw.setAttribute('role','radiogroup');sw.setAttribute('aria-label',row.firstElementChild.textContent);
+ for(const[name,c]of LOOKS[part]){const b=document.createElement('button');b.type='button';b.setAttribute('role','radio');
+  b.setAttribute('aria-label',name);b.title=name;b.dataset.part=part;b.dataset.c=c;b.style.background=hexStr(c);
+  b.onclick=()=>pick(part,c);sw.append(b)}}
+for(const b of document.querySelectorAll('#headSeg button'))b.onclick=()=>pick('head',b.dataset.head);
+for(const t of TRACKS){const b=document.createElement('button');b.type='button';b.className='track';b.dataset.id=t.id;b.disabled=!t.ready;
+ const i=document.createElement('i');i.style.background=t.bg;const s=document.createElement('span'),n=document.createElement('b'),m=document.createElement('small');
+ n.textContent=t.name;m.textContent=t.desc;s.append(n,m);b.append(i,s);b.onclick=()=>pick('track',t.id);$('tracks').append(b)}
+refreshLobby();
+// grab = vänster hand (Shift, G), grabR = höger hand (Ctrl)
+const map={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ShiftLeft:'grab',ShiftRight:'grab',KeyG:'grab',ControlLeft:'grabR',ControlRight:'grabR'};
 addEventListener('keydown',e=>{if(map[e.code]){keys[map[e.code]]=true;e.preventDefault()}
-if(e.code==='Space'){e.preventDefault();if(state==='play')jump();else if(!e.repeat)begin()}
-if(e.code==='Enter'&&state!=='play')begin()});
+// Mellanslag/Enter på en knapp i lobbyn ska trycka på knappen, inte starta åket
+const onBtn=e.target&&e.target.closest&&e.target.closest('button,summary');
+if(e.code==='Space'){if(state!=='play'&&onBtn)return;e.preventDefault();if(state==='play')jump();else if(!e.repeat)begin()}
+if(e.code==='Enter'&&state!=='play'&&!onBtn)begin()});
 addEventListener('keyup',e=>{if(map[e.code])keys[map[e.code]]=false});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
 for(const b of document.querySelectorAll('.pad button')){const k=b.dataset.k;
