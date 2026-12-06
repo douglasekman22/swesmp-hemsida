@@ -19,6 +19,7 @@
   --gron: #5cd65c;     /* Minecraft-gräsgrön */
   --rod: #ff5c5c;
   --guld: #ffcc4d;
+  --bla: #4d86ff;
 }
 
 /* ---------- GRUNDER ---------- */
@@ -68,7 +69,7 @@ code {
   text-align: center;
   padding: 4rem 1rem 3rem;
   /* En gradient: grönt ljus som tonar ut mot bakgrunden */
-  background: radial-gradient(ellipse at top, rgba(31, 61, 38, 0.6) 0%, transparent 70%);
+  background: radial-gradient(ellipse at top, rgba(247, 244, 66, 0.6) 0%, transparent 70%);
 }
 
 .server-ikon {
@@ -81,12 +82,12 @@ code {
 .hero h1 {
   font-size: clamp(2rem, 8vw, 3.5rem);  /* krymper på små skärmar */
   margin: 1rem 0 0.5rem;
-  color: var(--gron);
+  color: var(--bla);
   text-shadow: 4px 4px 0 #0a0d12;
 }
 
 .slogan {
-  color: var(--text-svag);
+  color: var(--bla);
   font-size: 1.1rem;
   margin: 0 0 2rem;
 }
