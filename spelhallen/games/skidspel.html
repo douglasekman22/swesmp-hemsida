@@ -163,32 +163,108 @@ const g=new THREE.ExtrudeGeometry(s,{depth:W,bevelEnabled:false});g.rotateY(-Mat
 const KICK={L:6.5,H:2,W:4.4},RAMP={L:3,H:.8,W:1.5};
 const GK=wedge(KICK.L,KICK.H,KICK.W),GR=wedge(RAMP.L,RAMP.H,RAMP.W);
 
-// Skier (Dogge)
-const dog=(()=>{const d=G(),jacket=mk(0xe63946,{roughness:.55}),pants=mk(0x1e3a8a,{roughness:.8}),boot=mk(0x222831,{roughness:.4}),
-blk=mk(0x111111,{roughness:.3}),skin=mk(0xf1c27d,{roughness:.8}),helm=mk(0x1d4ed8,{roughness:.3,metalness:.2}),gog=mk(0xff9f1c,{roughness:.1,metalness:.7}),
-yel=mk(0xffd23f,{roughness:.6}),ski=mk(0xe63946,{roughness:.35}),steel=mk(0xb8c2cc,{metalness:.8,roughness:.3});
-const sp=(p,r,m,x,y,z,sx=1,sy=1,sz=1)=>{const o=new Mesh(new THREE.SphereGeometry(r,22,16),m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);p.add(o);return o};
-const bx=(p,m,w,h,l,x,y,z)=>{const o=new Mesh(GEO.box,m);o.scale.set(w,h,l);o.position.set(x,y,z);p.add(o);return o};
-const cy=(p,m,rt,rb,h,x,y,z,rx)=>{const o=new Mesh(new THREE.CylinderGeometry(rt,rb,h,12),m);o.position.set(x,y,z);o.rotation.x=rx||0;p.add(o);return o};
-for(const x of[-.22,.22]){bx(d,ski,.17,.05,2.1,x,.03,.05);const t=bx(d,ski,.17,.05,.32,x,.1,1.2);t.rotation.x=-.55;
-bx(d,boot,.2,.28,.36,x,.18,0);cy(d,pants,.1,.085,.55,x,.5,.1,.4);cy(d,pants,.12,.1,.5,x,.94,.07,-.55);sp(d,.1,pants,x,.73,.2)}
-bx(d,pants,.5,.26,.32,0,1.15,-.05);
-const body=cy(d,jacket,.24,.27,.64,0,1.53,.06,.35);
-const band=cy(d,yel,.255,.265,.08,0,1.47,.04,.35);
-const head=G();head.position.set(0,2.0,.25);d.add(head);
-cy(d,skin,.07,.08,.14,0,1.88,.2,.2);sp(head,.16,skin,0,0,0);
-const hm=new Mesh(new THREE.SphereGeometry(.2,22,12,0,Math.PI*2,0,Math.PI/1.8),helm);hm.position.set(0,.02,-.02);head.add(hm);
-bx(head,gog,.3,.09,.06,0,.04,.15);bx(head,blk,.34,.04,.3,0,.04,0);
-const ears=[-1,1].map(s=>{const a=G();a.position.set(s*.3,1.76,.15);d.add(a);a.rotation.x=-.9;a.rotation.z=s*.15;
-cy(a,jacket,.075,.065,.58,0,-.29,0);sp(a,.075,blk,0,-.6,0);
-const pl=G();pl.position.y=-.6;pl.rotation.x=1.45;a.add(pl);cy(pl,steel,.018,.018,1.3,0,-.6,0);
-const bk=new Mesh(new THREE.TorusGeometry(.07,.012,6,14),blk);bk.rotation.x=Math.PI/2;bk.position.y=-1.15;pl.add(bk);return a});
-const flap=G();flap.position.set(0,1.86,.1);d.add(flap);bx(flap,yel,.12,.04,.45,.05,0,-.22);
-const tail=G();
-shade(d);return{d,head,ears,tail,flap,body}})();
+// Skidåkaren (Dogge): en ledad 3D-figur.
+// Skidorna sitter fast i snön och benen räknas ut med IK (två ben-delar mellan höft och fotled),
+// så när höften sänks böjs knäna på riktigt. En fjäder styr hur djupt han hukar:
+// lite i vanlig åkning, mer i svängar och fartställning, en stöt vid landning och en spänst vid hopp.
+const skier=(()=>{const d=G();
+const jacket=mk(0xe63946,{roughness:.45}),jacketD=mk(0x9f1d2a,{roughness:.6}),pants=mk(0x1b2a4a,{roughness:.75}),
+glove=mk(0x111827,{roughness:.6}),boot=mk(0xf1f5f9,{roughness:.28}),bootD=mk(0x1f2937,{roughness:.4}),skin=mk(0xe9b98a,{roughness:.7}),
+helm=mk(0x0f172a,{roughness:.22,metalness:.35}),gog=mk(0xff8a1f,{roughness:.04,metalness:.95,emissive:0x3a1500,side:THREE.DoubleSide}),
+strap=mk(0x111111,{roughness:.6,side:THREE.DoubleSide}),yel=mk(0xffd23f,{roughness:.5}),skiM=mk(0xe63946,{roughness:.3}),
+skiTop=mk(0x111827,{roughness:.35}),steel=mk(0xb8c2cc,{metalness:.85,roughness:.25}),pack=mk(0x334155,{roughness:.8});
+const add=(p,g,m,x=0,y=0,z=0)=>{const o=new Mesh(g,m);o.position.set(x,y,z);p.add(o);return o};
+const bx=(p,m,w,h,l,x,y,z)=>{const o=add(p,GEO.box,m,x,y,z);o.scale.set(w,h,l);return o};
+const SPH=r=>new THREE.SphereGeometry(r,20,14);
+const CYL=(rt,rb,h,open,ts,tl)=>new THREE.CylinderGeometry(rt,rb,h,22,1,!!open,ts||0,tl||Math.PI*2);
+const UP=new V3(0,1,0),tmp=new V3(),tmp2=new V3();
+// En lem är en cylinder med höjden 1 som sträcks ut mellan punkt A och B
+const limb=(rA,rB,m)=>add(d,new THREE.CylinderGeometry(rB,rA,1,14),m);
+function place(o,A,B){tmp.subVectors(B,A);const L=tmp.length()||1e-3;o.position.copy(A).addScaledVector(tmp,.5);o.scale.set(1,L,1);o.quaternion.setFromUnitVectors(UP,tmp.divideScalar(L))}
+// Två-bens-IK: var hamnar knät/armbågen när A och B sitter fast? "pole" säger åt vilket håll leden böjer sig.
+function ik(A,B,l1,l2,pole,out){tmp.subVectors(B,A);const dd=Math.max(1e-3,Math.min(tmp.length(),l1+l2-1e-3));tmp.normalize();
+ const a=(l1*l1-l2*l2+dd*dd)/(2*dd),h=Math.sqrt(Math.max(0,l1*l1-a*a));
+ tmp2.copy(pole).addScaledVector(tmp,-pole.dot(tmp)).normalize();return out.copy(A).addScaledVector(tmp,a).addScaledVector(tmp2,h)}
+
+// Ben, pjäxor och skidor
+const THIGH=.5,SHIN=.48;
+const legs=[-1,1].map(s=>{const x=s*.17,sk=G();sk.position.x=x;d.add(sk);
+ bx(sk,skiM,.13,.035,1.9,0,.02,.1);bx(sk,skiTop,.06,.008,1.55,0,.04,.12);
+ const tip=bx(sk,skiM,.13,.035,.34,0,.075,1.18);tip.rotation.x=-.42;const tail=bx(sk,skiM,.13,.035,.2,0,.04,-.93);tail.rotation.x=.25;
+ bx(sk,steel,.1,.05,.46,0,.06,0);bx(sk,bootD,.11,.03,.1,0,.1,.22);
+ bx(sk,boot,.17,.18,.36,0,.17,.04);const cuff=add(sk,CYL(.105,.115,.24),boot,0,.35,-.02);cuff.scale.z=1.15;
+ bx(sk,bootD,.18,.025,.22,0,.27,.06);bx(sk,bootD,.18,.025,.2,0,.37,.0);
+ return{s,A:new V3(x,.44,-.02),H:new V3(),K:new V3(),
+  shin:limb(.085,.1,pants),thigh:limb(.1,.125,pants),knee:add(d,SPH(.1),pants)}});
+
+// Höft, överkropp och huvud
+const pel=G();d.add(pel);const hips=add(pel,SPH(.2),pants);hips.scale.set(1.32,.85,1);
+const tor=G();pel.add(tor);
+const chest=add(tor,CYL(.215,.195,.58),jacket,0,.33,0);chest.scale.z=.78;
+const shoulders=add(tor,SPH(.215),jacket,0,.6,0);shoulders.scale.set(1.12,.55,.8);
+const hem=add(tor,CYL(.205,.205,.07),jacketD,0,.07,0);hem.scale.z=.8;
+const stripe=add(tor,CYL(.22,.215,.06),yel,0,.47,0);stripe.scale.z=.8;
+bx(tor,jacketD,.025,.52,.02,0,.33,.165);
+const bag=bx(tor,pack,.3,.36,.12,0,.37,-.2);
+bx(tor,pack,.04,.42,.05,.11,.4,-.15);bx(tor,pack,.04,.42,.05,-.11,.4,-.15);
+add(tor,CYL(.1,.12,.12),jacketD,0,.68,0);
+const hd=G();hd.position.set(0,.84,.02);tor.add(hd);
+const face=add(hd,SPH(.14),skin);face.scale.set(.95,1.05,1);
+add(hd,SPH(.03),skin,0,-.02,.14);
+add(hd,new THREE.SphereGeometry(.178,24,14,0,Math.PI*2,0,Math.PI*.56),helm,0,.03,-.01);
+add(hd,CYL(.168,.168,.085,true,-1.15,2.3),gog,0,.02,0);
+add(hd,CYL(.17,.17,.05,true,1.15,Math.PI*2-2.3),strap,0,.02,0);
+add(hd,CYL(.11,.12,.1),jacketD,0,-.13,0);
+const flap=G();flap.position.set(0,.7,-.12);tor.add(flap);bx(flap,yel,.11,.03,.42,.04,0,-.21);
+
+// Armar och stavar
+const UPPER=.3,FORE=.29,POLE=1.2;
+const arms=[-1,1].map(s=>{add(tor,SPH(.088),jacket,s*.25,.6,0);
+ const basket=add(d,new THREE.TorusGeometry(.065,.012,6,16),glove);
+ return{s,S:new V3(),E:new V3(),Hd:new V3(s*.36,1.2,.4),Pd:new V3(0,-.7,-.7),
+  up:limb(.075,.085,jacket),fo:limb(.06,.075,jacket),elb:add(d,SPH(.075),jacket),hand:add(d,SPH(.07),glove),
+  pole:limb(.016,.016,steel),grip:limb(.028,.028,glove),basket}});
+
+const st={c:.3,cv:0,sw:0},pole=new V3(),hT=new V3(),pT=new V3(),end=new V3(),Sl=new V3(),g1=new V3(),g2=new V3(),elbPole=new V3();
+const clamp01=v=>Math.max(0,Math.min(1,v));
+function pose(dt,t){
+ const grab=P.air&&keys.grab&&P.grabT>0;
+ let tg=P.dead?.5:P.air?(grab?1.05:.6):P.grind?.42:keys.up?.88:keys.down?.55:.3;
+ tg+=Math.min(.22,Math.abs(P.lean)*.6); // djupare knän i svängen
+ if(state!=='play')tg=.3+Math.sin(t*1.8)*.06;
+ // Fjäder: mjuk men lite studsig
+ st.cv+=((tg-st.c)*150-st.cv*15)*dt;st.c=Math.max(-.2,Math.min(1.25,st.c+st.cv*dt));
+ st.sw+=(-P.lean-st.sw)*Math.min(1,dt*7);
+ const c=st.c,sw=st.sw/.35,tuck=clamp01((c-.6)/.3)*(P.air?0:1);
+ const ph=1.27-c*.5,zh=-.05-c*.2,px=sw*.13;
+ pel.position.set(px,ph,zh);pel.rotation.z=sw*.1;
+ tor.rotation.x=.18+c*.62+tuck*.1;tor.rotation.z=-sw*.22;
+ hd.rotation.x=-tor.rotation.x*.8;hd.rotation.y=sw*.25;
+ flap.rotation.y=Math.sin(t*18)*.3;flap.rotation.x=-tor.rotation.x-.25+Math.min(.45,P.v*.015);
+ // Benen: knäna pekar framåt och in i svängen
+ pole.set(sw*.7,0,1);
+ for(const L of legs){L.H.set(px+L.s*.12,ph-.05-L.s*sw*.06,zh);ik(L.H,L.A,THIGH,SHIN,pole,L.K);
+  place(L.thigh,L.K,L.H);place(L.shin,L.A,L.K);L.knee.position.copy(L.K)}
+ // Armarna: axlarna följer överkroppen, händerna söker sina mål
+ d.updateMatrixWorld(true);
+ for(const a of arms){Sl.set(a.s*.25,.6,0);tor.localToWorld(Sl);d.worldToLocal(Sl);a.S.copy(Sl);
+  const sway=Math.sin(t*3+a.s)*.03;
+  if(grab&&a.s>0){hT.set(.17,.32,.42);pT.set(.2,-.2,-1)}
+  else if(grab){hT.set(-.55,ph+.45,zh+.1);pT.set(-.4,-.3,-1)}
+  else if(P.air){hT.set(a.s*.44,ph+.38,zh+.42);pT.set(a.s*.15,-.55,-.8)}
+  else{hT.set(a.s*(.36-tuck*.22),ph+.16+tuck*.22+sway,zh+.5+tuck*.1);pT.set(a.s*(.12-tuck*.06),-1+tuck*.75,-.45-tuck*.6)}
+  a.Hd.lerp(hT,Math.min(1,dt*12));a.Pd.lerp(pT.normalize(),Math.min(1,dt*10));
+  ik(a.S,a.Hd,UPPER,FORE,elbPole.set(a.s,-.6,-.5).normalize(),a.E);
+  place(a.up,a.S,a.E);place(a.fo,a.E,a.Hd);a.elb.position.copy(a.E);a.hand.position.copy(a.Hd);
+  end.copy(a.Hd).addScaledVector(a.Pd.normalize(),POLE);place(a.pole,a.Hd,end);
+  place(a.grip,g1.copy(a.Hd).addScaledVector(a.Pd,-.06),g2.copy(a.Hd).addScaledVector(a.Pd,.12));
+  a.basket.position.copy(a.Hd).addScaledVector(a.Pd,POLE-.1);a.basket.quaternion.setFromUnitVectors(UP,a.Pd)}}
+const land=vh=>{st.cv+=Math.min(6,1.2+Math.abs(vh)*.4)};
+const pop=()=>{st.cv-=2.6};
+shade(d);return{d,pose,land,pop}})();
 const rig=G(),slopeG=G(),headG=G(),leanG=G(),trickG=G();
 scene.add(rig);rig.add(slopeG);slopeG.rotation.x=A;slopeG.add(headG);headG.add(leanG);leanG.add(trickG);
-trickG.position.y=.8;dog.d.position.y=-.8;trickG.add(dog.d);
+trickG.position.y=.8;skier.d.position.y=-.8;trickG.add(skier.d);
 
 // Particles: falling snow and ski spray
 const FN=1400,fPos=new Float32Array(FN*3),fBase=[];
@@ -256,11 +332,11 @@ const keys={};
 function rampAt(x,z){let h=0,s=0;for(const r of ramps){if(Math.abs(x-r.x)<r.w/2&&z>=r.z&&z<=r.z+r.L){const v=(z-r.z)/r.L*r.H;if(v>h){h=v;s=r.H/r.L}}}return{h,s}}
 const pop=(()=>{const el=$('trick');return(t,sub)=>{el.innerHTML='';el.append(t);if(sub){const s=document.createElement('span');s.textContent=sub;el.append(s)}el.classList.remove('show');void el.offsetWidth;el.classList.add('show')}})();
 function award(names,pts){if(!pts)return;if(comboT>0)combo=Math.min(combo+1,9);else combo=1;comboT=5;const total=pts*combo;P.pts+=total;pop(names.join(' + '),'+'+total+(combo>1?'  (x'+combo+')':''))}
-function takeoff(vh){P.air=true;P.vh=vh;P.spin0=P.spin;P.flip=0;P.grabT=0;P.airT=0;P.grind=null}
+function takeoff(vh){skier.pop();P.air=true;P.vh=vh;P.spin0=P.spin;P.flip=0;P.grabT=0;P.airT=0;P.grind=null}
 function jump(){if(state!=='play'||P.dead)return;if(P.grind){endGrind();takeoff(7.5)}else if(!P.air)takeoff(7.5)}
 function crash(why){if(P.dead)return;P.dead=1;P.why=why;combo=1;comboT=0;shake=.6;emit(P.x,-S*P.z+P.h+.5,P.z,40,0,4,P.v*.4)}
 function endGrind(){const g=P.grind;if(!g)return;P.grind=null;if(g.t>.25)award(['Rail-grind '+(g.t).toFixed(1)+' s'],Math.round(g.t*260))}
-function land(){const half=Math.round((P.spin-P.spin0)/Math.PI),fl=Math.round(P.flip/(2*Math.PI));
+function land(){skier.land(P.vh);const half=Math.round((P.spin-P.spin0)/Math.PI),fl=Math.round(P.flip/(2*Math.PI));
 const eS=Math.abs(P.spin-Math.round(P.spin/Math.PI)*Math.PI),eF=Math.abs(P.flip-fl*2*Math.PI);
 P.air=false;P.vh=0;
 if(eS>.8||eF>1)return crash(eF>1?'Dogge landade på huvudet!':'Dogge landade snett!');
@@ -312,9 +388,7 @@ let tAll=0;
 function render(dt){tAll+=dt;const wy=-S*P.z+P.h;
 rig.position.set(P.x,-S*P.z+P.h,P.z);headG.rotation.y=P.head;leanG.rotation.z=P.lean;
 if(!P.dead){trickG.rotation.y=P.spin;trickG.rotation.x=P.flip;trickG.rotation.z=0}
-const crouch=(P.grabT>0&&keys.grab&&P.air)||(keys.up&&!P.air)?.82:1;dog.d.scale.y+=(crouch-dog.d.scale.y)*Math.min(1,dt*10);
-dog.ears.forEach((e,i)=>{const t=P.air?-1.6:(keys.up&&!P.air?-.5:-.9);e.rotation.x+=(t+Math.sin(tAll*3+i*2)*.06-e.rotation.x)*Math.min(1,dt*8)});
-dog.flap.rotation.y=Math.sin(tAll*18)*.3;dog.flap.rotation.x=Math.min(.9,P.v*.03);
+skier.pose(dt,tAll);
 const tgt=P.grind?0:P.head*.7;camH+=(tgt-camH)*Math.min(1,dt*3);
 const back=8.8,up=3.4,cp=new V3(P.x-Math.sin(camH)*back,-S*P.z+Math.max(0,P.h*.6)+up+S*back*Math.cos(camH),P.z-Math.cos(camH)*back);
 cam.position.lerp(cp,Math.min(1,dt*7));if(cam.position.distanceTo(cp)>30)cam.position.copy(cp);
