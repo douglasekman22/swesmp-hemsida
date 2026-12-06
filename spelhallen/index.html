@@ -69,7 +69,8 @@ async function open(id){
  try{
   const r=await fetch(g.src);if(!r.ok)throw new Error(r.status);
   let html=await r.text();
-  html=html.includes('</body>')?html.replace(/<\/body>(?![\s\S]*<\/body>)/,BACK+'</body>'):html+BACK;
+  // Skrivs som <\/body> så att VS Code Live Server inte tror att det är sidans slut och klistrar in sin kod här.
+  html=/<\/body>/.test(html)?html.replace(/<\/body>(?![\s\S]*<\/body>)/,BACK+'<\/body>'):html+BACK;
   document.open();document.write(html);document.close();
  }catch(e){
   location.href=g.src;
